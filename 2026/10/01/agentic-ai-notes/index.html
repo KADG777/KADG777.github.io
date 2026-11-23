@@ -1,11 +1,98 @@
-<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Agentic AI 学习笔记：从工作流设计到评估优化 | KBLOG</title><meta name="author" content="KADG"><meta name="copyright" content="KADG"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="系统梳理 Agentic AI 的任务分解、反思、工具调用、MCP、评估与错误分析，以及规划和多智能体协作。">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="keywords" content="Hexo Theme Redefine">
+    
+    
+    <meta name="author" content="KADG">
+    
+    <!-- Completely eliminate flash of wrong theme -->
+    <script>
+        (function() {
+            const THEME_KEY = "REDEFINE-THEME-STATUS";
+            const DARK = "dark", LIGHT = "light";
+            
+            // Get preferred theme
+            function getTheme() {
+                try {
+                    const saved = localStorage.getItem(THEME_KEY);
+                    if (saved) {
+                        const { isDark } = JSON.parse(saved);
+                        return isDark ? DARK : LIGHT;
+                    }
+                } catch (e) {}
+                
+                return matchMedia("(prefers-color-scheme: dark)").matches ? DARK : LIGHT;
+            }
+            
+            // Apply theme to document
+            function applyTheme(theme) {
+                const isDark = theme === DARK;
+                const root = document.documentElement;
+                
+                // Set classes for compatibility
+                root.classList.add(theme);
+                root.classList.remove(isDark ? LIGHT : DARK);
+                root.style.colorScheme = theme;
+            }
+            
+            // Initial application
+            const theme = getTheme();
+            applyTheme(theme);
+            
+            // Listen for system preference changes
+            matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ({ matches }) => {
+                // Only update if using system preference (no localStorage entry)
+                if (!localStorage.getItem(THEME_KEY)) {
+                    applyTheme(matches ? DARK : LIGHT);
+                }
+            });
+            
+            // Set body classes ASAP (before DOMContentLoaded)
+            (function() {
+                const addBodyClass = () => {
+                    const b = document.body;
+                    if (!b) return false;
+                    b.classList.add(theme + "-mode");
+                    return true;
+                };
+
+                // Try immediately
+                if (addBodyClass()) return;
+
+                // Observe until body exists
+                const mo = new MutationObserver(() => {
+                    if (addBodyClass()) mo.disconnect();
+                });
+                mo.observe(document.documentElement, { childList: true, subtree: true });
+            })();
+        })();
+    </script>
+    
+    <!-- preconnect -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    
+    <!--- Seo Part-->
+    
+    <link rel="canonical" href="https://kadg735.cc/2026/10/01/agentic-ai-notes/"/>
+    <meta name="robots" content="index,follow">
+    <meta name="googlebot" content="index,follow">
+    <meta name="revisit-after" content="1 days">
+    
+    
+        
+        <meta name="description" content="系统梳理 Agentic AI 的任务分解、反思、工具调用、MCP、评估与错误分析，以及规划和多智能体协作。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Agentic AI 学习笔记：从工作流设计到评估优化">
-<meta property="og:url" content="https://kadg777.github.io/2026/10/01/agentic-ai-notes/index.html">
+<meta property="og:url" content="https://kadg735.cc/2026/10/01/agentic-ai-notes/index.html">
 <meta property="og:site_name" content="KBLOG">
 <meta property="og:description" content="系统梳理 Agentic AI 的任务分解、反思、工具调用、MCP、评估与错误分析，以及规划和多智能体协作。">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://kadg777.github.io/img/KDkey.jpg">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://kadg735.cc/images/wallhaven-wqery6-light.webp">
 <meta property="article:published_time" content="2026-09-30T16:00:00.000Z">
 <meta property="article:modified_time" content="2026-09-30T16:00:00.000Z">
 <meta property="article:author" content="KADG">
@@ -13,160 +100,521 @@
 <meta property="article:tag" content="大语言模型">
 <meta property="article:tag" content="智能体">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://kadg777.github.io/img/KDkey.jpg"><script type="application/ld+json">{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "Agentic AI 学习笔记：从工作流设计到评估优化",
-  "url": "https://kadg777.github.io/2026/10/01/agentic-ai-notes/",
-  "image": "https://kadg777.github.io/img/KDkey.jpg",
-  "datePublished": "2026-09-30T16:00:00.000Z",
-  "dateModified": "2026-09-30T16:00:00.000Z",
-  "author": [
-    {
-      "@type": "Person",
-      "name": "KADG",
-      "url": "https://KADG777.github.io"
-    }
-  ]
-}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://kadg777.github.io/2026/10/01/agentic-ai-notes/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/css/index.css?v=5.5.2"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css"><script>
-    (() => {
-      
-    const saveToLocal = {
-      set: (key, value, ttl) => {
-        if (!ttl) return
-        const expiry = Date.now() + ttl * 86400000
-        localStorage.setItem(key, JSON.stringify({ value, expiry }))
-      },
-      get: key => {
-        const itemStr = localStorage.getItem(key)
-        if (!itemStr) return undefined
-        const { value, expiry } = JSON.parse(itemStr)
-        if (Date.now() > expiry) {
-          localStorage.removeItem(key)
-          return undefined
-        }
-        return value
-      }
-    }
-
-    window.btf = {
-      saveToLocal,
-      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
-        const script = document.createElement('script')
-        script.src = url
-        script.async = true
-        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
-        script.onload = script.onreadystatechange = () => {
-          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
-        }
-        script.onerror = reject
-        document.head.appendChild(script)
-      }),
-      getCSS: (url, id) => new Promise((resolve, reject) => {
-        const link = document.createElement('link')
-        link.rel = 'stylesheet'
-        link.href = url
-        if (id) link.id = id
-        link.onload = link.onreadystatechange = () => {
-          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
-        }
-        link.onerror = reject
-        document.head.appendChild(link)
-      }),
-      addGlobalFn: (key, fn, name = false, parent = window) => {
-        if (!false && key.startsWith('pjax')) return
-        const globalFn = parent.globalFn || {}
-        globalFn[key] = globalFn[key] || {}
-        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
-        parent.globalFn = globalFn
-      }
-    }
-  
-      
-      const activateDarkMode = () => {
-        document.documentElement.setAttribute('data-theme', 'dark')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
-        }
-      }
-      const activateLightMode = () => {
-        document.documentElement.setAttribute('data-theme', 'light')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
-        }
-      }
-
-      btf.activateDarkMode = activateDarkMode
-      btf.activateLightMode = activateLightMode
-
-      const theme = saveToLocal.get('theme')
+<meta name="twitter:image" content="https://kadg735.cc/images/wallhaven-wqery6-light.webp">
     
-          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+    
+    <!--- Icon Part-->
+    <link rel="icon" type="image/png" href="/img/favicon.ico" sizes="192x192">
+    <link rel="apple-touch-icon" sizes="180x180" href="/img/favicon.ico">
+    <meta name="theme-color" content="#346587">
+    <link rel="shortcut icon" href="/img/favicon.ico">
+    <!--- Page Info-->
+    
+    <title>
         
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
-      }
+            Agentic AI 学习笔记：从工作流设计到评估优化 | KBLOG
+        
+    </title>
+
     
-      
-    const detectApple = () => {
-      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
-        document.documentElement.classList.add('apple')
-      }
-    }
-    detectApple()
-  
-    })()
-  </script><script>const GLOBAL_CONFIG = {
-  root: '/',
-  algolia: undefined,
-  localSearch: undefined,
-  translate: undefined,
-  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
-  copy: {
-    success: '复制成功',
-    error: '复制失败',
-    noSupport: '浏览器不支持'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '',
-  dateSuffix: {
-    just: '刚刚',
-    min: '分钟前',
-    hour: '小时前',
-    day: '天前',
-    month: '个月前'
-  },
-  copyright: undefined,
-  lightbox: 'null',
-  Snackbar: undefined,
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
-    buttonText: '加载更多'
-  },
-  isPhotoFigcaption: false,
-  islazyloadPlugin: false,
-  isAnchor: false,
-  percent: {
-    toc: true,
-    rightside: false,
-  },
-  autoDarkmode: false
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: 'Agentic AI 学习笔记：从工作流设计到评估优化',
-  isHighlightShrink: false,
-  isToc: true,
-  pageType: 'post'
-}</script><link rel="stylesheet" href="/css/custom_cursor.css"><link rel="stylesheet" href="/css/planet_slider.css"><link rel="stylesheet" href="/css/custom_layout.css"><link rel="stylesheet" href="/css/birthday_popup.css"><!-- hexo injector head_end start -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+<link rel="stylesheet" href="/fonts/Chillax/chillax.css">
+
+
+    <!--- Inject Part-->
+    
+        
+            
+    
+            
+    
+            
+                
+                    <link rel="stylesheet" href="/assets/css/APlayer.min.css">
+            
+    
+            
+                
+                    <link rel="stylesheet" href="/css/playlist.css">
+            
+    
+            
+                
+                    <link rel="stylesheet" href="/css/birthday_popup.css">
+            
+    
+            
+                
+                    <script>window.meting_api = "https://api.injahow.cn/meting/?server=:server&type=:type&id=:id&r=:r"</script>
+            
+    
+            
+                
+                    <script defer src="/assets/js/APlayer.min.js"></script>
+            
+    
+            
+                
+                    <script defer src="https://npm.elemecdn.com/meting@2.0.1/dist/Meting.min.js"></script>
+            
+    
+
+    
+<link rel="stylesheet" href="/css/style.css">
+
+
+    
+        
+<link rel="stylesheet" href="/css/build/tailwind.css">
+
+    
+
+    
+<link rel="stylesheet" href="/fonts/GeistMono/geist-mono.css">
+
+    
+<link rel="stylesheet" href="/fonts/Geist/geist.css">
+
+    <!--- Font Part-->
+    
+    
+    
+    
+    
+    
+
+    <script id="hexo-configurations">
+    window.config = {"hostname":"kadg735.cc","root":"/","language":"en","path":"search.xml"};
+    window.theme = {"articles":{"style":{"font_size":"16px","line_height":1.5,"image_border_radius":"14px","image_alignment":"center","image_caption":false,"link_icon":true,"delete_mask":false,"title_alignment":"left","headings_top_spacing":{"h1":"3.2rem","h2":"2.4rem","h3":"1.9rem","h4":"1.6rem","h5":"1.4rem","h6":"1.3rem"}},"word_count":{"enable":false,"count":true,"min2read":true},"author_label":{"enable":false,"auto":false,"list":[]},"code_block":{"copy":true,"style":"mac","highlight_theme":{"light":"github","dark":"vs2015"},"font":{"enable":false,"family":null,"url":null}},"toc":{"enable":true,"max_depth":3,"number":false,"expand":true,"init_open":true},"copyright":{"enable":true,"default":"cc_by_nc_sa"},"lazyload":true,"pangu_js":false,"recommendation":{"enable":false,"title":"推荐阅读","limit":3,"mobile_limit":2,"placeholder":"/images/wallhaven-wqery6-light.webp","skip_dirs":[]}},"colors":{"primary":"#346587","secondary":null,"default_mode":"light"},"global":{"fonts":{"chinese":{"enable":false,"family":null,"url":null},"english":{"enable":false,"family":null,"url":null},"title":{"enable":false,"family":null,"url":null}},"content_max_width":"1000px","sidebar_width":"210px","hover":{"shadow":true,"scale":false},"scroll_progress":{"bar":false,"percentage":true},"website_counter":{"url":"https://cn.vercount.one/js","enable":false,"site_pv":true,"site_uv":true,"post_pv":true},"single_page":false,"preloader":{"enable":false,"custom_message":null},"side_tools":{"gear_rotation":true,"auto_expand":false},"open_graph":{"enable":true,"image":"/images/wallhaven-wqery6-light.webp","description":null},"google_analytics":{"enable":false,"id":null}},"home_banner":{"enable":true,"style":"static","image":{"light":"/images/wallhaven-wqery6-light.webp","dark":"/images/wallhaven-wqery6-dark.webp"},"title":"KBLOG","subtitle":{"text":["Perfection is a maze"],"hitokoto":{"enable":false,"show_author":false,"api":"https://v1.hitokoto.cn"},"typing_speed":100,"backing_speed":80,"starting_delay":500,"backing_delay":1500,"loop":false,"smart_backspace":true},"text_color":{"light":"#ffffff","dark":"#ffffff"},"text_style":{"title_size":"2.8rem","subtitle_size":"1.5rem","line_height":1.2},"custom_font":{"enable":false,"family":null,"url":null},"social_links":{"enable":true,"style":"default","links":[{"icon":"fa-brands fa-github","url":"https://github.com/KADG777"},{"icon":"fa-solid fa-at","url":"mailto:CzHe735@163.com"},{"icon":"fa-solid fa-at","url":null},{"icon":"fa-brands fa-telegram","url":null},{"icon":"/images/custom-icon.svg","url":null}],"qrs":[{"icon":"fa-brands fa-weixin","qr":null},{"icon":"/images/custom-icon.svg","qr":null}]}},"plugins":{"feed":{"enable":true},"aplayer":{"enable":false,"type":"fixed","audios":[{"name":null,"artist":null,"url":null,"cover":null,"lrc":null}]},"mermaid":{"enable":false,"version":"11.4.1","theme":{"light":"default","dark":"dark"}}},"version":"2.9.0","navbar":{"auto_hide":false,"color":{"left":"#24465c","right":"#315d78","transparency":35},"width":{"home":"1200px","pages":"1000px"},"links":{"Home":{"path":"/","icon":"fa-regular fa-house"},"Archives":{"path":"/archives/","icon":"fa-regular fa-box-archive"},"Browse":{"icon":"fa-regular fa-compass","submenus":{"Categories":"/categories/","Tags":"/tags/","Music":"/music/","Links":"/link/"}},"About":{"path":"/about/","icon":"fa-regular fa-user"}},"search":{"enable":true,"preload":false}},"page_templates":{"friends_column":2,"tags_style":"blur","masonry":{"batch_size":12,"initial_batch_size":24}},"home":{"sidebar":{"enable":true,"position":"left","first_item":"info","announcement":null,"show_on_mobile":true,"links":{"Categories":{"path":"/categories/","icon":"fa-regular fa-folder-open"},"Tags":{"path":"/tags/","icon":"fa-regular fa-tags"},"About":{"path":"/about/","icon":"fa-regular fa-user"}}},"article_date_format":"YYYY-MM-DD","excerpt_length":200,"categories":{"enable":true,"limit":3},"tags":{"enable":true,"limit":3}},"footer":{"runtime":false,"icon":"<i class=\"fa-solid fa-heart fa-beat\" style=\"--fa-animation-duration: 0.5s; color: #f54545\"></i>","start":"2025/12/02","statistics":true,"customize":null,"icp":{"enable":false,"number":null,"url":null}},"footerStart":"2025/12/02","mermaid":{"style":{"light":"default","dark":"dark"}}};
+    window.lang_ago = {"second":"%s seconds ago","minute":"%s minutes ago","hour":"%s hours ago","day":"%s days ago","week":"%s weeks ago","month":"%s months ago","year":"%s years ago"};
+    window.i18n = {"search":"Search...","toc":"On this page","prev":"Prev","next":"Next","prev_posts":"Prev posts","next_posts":"Next posts","page":"Page %d","recent_posts":"Recent Posts","share":"Share","powered_by":"POWERED BY %s","theme":"THEME","rss_feed":"RSS Feed","category":"Category","categories":"Categories","tag":"Tag","tags":"Tags","post":"Post","posts":"Posts","tagcloud":"Tag Cloud","comment":"Comment","comments":"Comments","home":"Home","archive":"Archive","archives":"Archives","top":"TOP","sticky":"Sticky","go-back-home":"Go Back Home","masonry_loading":"Loading photos...","image_viewer":"Image viewer","close":"Close","exif":{"title":"EXIF","cards":{"camera":"Camera","lens":"Lens","exposure":"Exposure","other":"Other"},"fields":{"make":"Brand","model":"Model","date_taken":"Date taken","lens_model":"Lens","focal_length":"Focal length","focus_mode":"Focus mode","shutter":"Shutter","aperture":"Aperture","iso":"ISO","exposure_program":"Exposure program","exposure_compensation":"Exposure compensation","metering_mode":"Metering mode","flash":"Flash","white_balance":"White balance","latitude":"Latitude","longitude":"Longitude","altitude":"Altitude"},"status":{"loading":"Loading...","no_exif":"No EXIF available","library_missing":"EXIF library not loaded","image_source_missing":"Image source unavailable","unavailable":"EXIF unavailable (blocked by CORS or missing metadata)","flag_unavailable":"EXIF unavailable"}},"about":"About","changelog":"Changelog","links":"Links","link":"Link","friends":"Friends","friend":"Friend","timeline":"Timeline","shuoshuo":"Shuoshuo","bookmarks":"Bookmarks","site_uv":"VISITOR COUNT","site_pv":"TOTAL PAGE VIEWS","read_more":"Read more","wordcount":"Words","min2read":"Mins","status":"Status","runtime":"Blog up for","days":"days","hours":"hrs","minutes":"Min","seconds":"Sec","optimized_by":"and Optimized by Evan","rights":"All Rights Reserved","site_posts":"%s posts in total","site_wordcount":"%s words in total","copyright":{"author":"Author","title":"Title","link":"Link","create_time":"Created at","update_time":"Updated at","license_title":"License","license_content":"This work is licensed under %s.","all_rights_reserved":"All Rights Reserved &#169; %s","public_domain":"This work is in the public domain."},"ago":{"second":"%s seconds ago","minute":"%s minutes ago","hour":"%s hours ago","day":"%s days ago","week":"%s weeks ago","month":"%s months ago","year":"%s years ago"},"create_time":"Created","update_time":"Updated","expired":"This post is written %s days ago, and the content may not be up to date."};
+    window.data = {"masonry":false};
+  </script>
+    
+    <!--- Fontawesome Part-->
+    
+<link rel="stylesheet" href="/fontawesome/fontawesome.min.css">
+
+    
+<link rel="stylesheet" href="/fontawesome/brands.min.css">
+
+    
+<link rel="stylesheet" href="/fontawesome/solid.min.css">
+
+    
+<link rel="stylesheet" href="/fontawesome/regular.min.css">
+
+    
+    
+    
+    
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.25/katex.min.css">
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
 <!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="KBLOG" type="application/atom+xml">
-</head><body><div id="web_bg" style="background-image: url(/img/landscape.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><a href="/profile/"><img src="/img/KDkey.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/ loading='lazy'></a></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">20</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">28</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">7</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/music/"><i class="fa-fw fas fa-music"></i><span> 歌单</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/profile/"><i class="fa-fw fas fa-user"></i><span> 简介</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/test4.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">KBLOG</span></a><a class="nav-page-title" href="/"><span class="site-name">Agentic AI 学习笔记：从工作流设计到评估优化</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/music/"><i class="fa-fw fas fa-music"></i><span> 歌单</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/profile/"><i class="fa-fw fas fa-user"></i><span> 简介</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Agentic AI 学习笔记：从工作流设计到评估优化</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-09-30T16:00:00.000Z" title="发表于 2026-10-01 00:00:00">2026-10-01</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-09-30T16:00:00.000Z" title="更新于 2026-10-01 00:00:00">2026-10-01</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E7%AC%94%E8%AE%B0%E6%80%BB%E7%BB%93/">笔记总结</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>Agentic AI 的核心是让基于大语言模型的应用通过多个步骤完成任务：先拆解目标，再调用工具、检查结果，并根据反馈调整后续行动。实际开发中，工作流是否可靠，取决于步骤设计和评估方法，也取决于模型本身的能力。</p>
+</head>
+
+
+<body>
+	<div class="progress-bar-container">
+	
+
+	
+</div>
+
+<main class="page-container" id="swup">
+
+	
+
+	<div class="main-content-container flex flex-col justify-between min-h-dvh">
+		<div class="main-content-header">
+			<header class="navbar-container px-6 md:px-12">
+    <div class="navbar-content transition-navbar ">
+        <div class="left">
+            
+            <a class="logo-title" href="/">
+                
+                KBLOG
+                
+            </a>
+        </div>
+
+        <div class="right">
+            <!-- PC -->
+            <div class="desktop">
+                <ul class="navbar-list">
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class=""
+                                   href="/"
+                                        >
+                                    <i class="fa-regular fa-house fa-fw"></i>
+                                    HOME
+                                    
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                            </li>
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class=""
+                                   href="/archives/"
+                                        >
+                                    <i class="fa-regular fa-box-archive fa-fw"></i>
+                                    ARCHIVES
+                                    
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                            </li>
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class="has-dropdown"
+                                   href="#"
+                                        onClick=&#34;return false;&#34;>
+                                    <i class="fa-regular fa-compass fa-fw"></i>
+                                    BROWSE
+                                    <i class="fa-solid fa-chevron-down fa-fw"></i>
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                                    <ul class="sub-menu">
+                                        
+                                            <li>
+                                                <a href="/categories/">
+                                                    CATEGORIES
+                                                </a>
+                                            </li>
+                                        
+                                            <li>
+                                                <a href="/tags/">
+                                                    TAGS
+                                                </a>
+                                            </li>
+                                        
+                                            <li>
+                                                <a href="/music/">
+                                                    MUSIC
+                                                </a>
+                                            </li>
+                                        
+                                            <li>
+                                                <a href="/link/">
+                                                    LINKS
+                                                </a>
+                                            </li>
+                                        
+                                    </ul>
+                                
+                            </li>
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class=""
+                                   href="/about/"
+                                        >
+                                    <i class="fa-regular fa-user fa-fw"></i>
+                                    ABOUT
+                                    
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                            </li>
+                    
+                    
+                        <li class="navbar-item search search-popup-trigger">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </li>
+                    
+                </ul>
+            </div>
+            <!-- Mobile -->
+            <div class="mobile">
+                
+                    <div class="icon-item search search-popup-trigger"><i class="fa-solid fa-magnifying-glass"></i>
+                    </div>
+                
+                <div class="icon-item navbar-bar">
+                    <div class="navbar-bar-middle"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile sheet -->
+    <div class="navbar-drawer h-dvh w-full absolute top-0 left-0 bg-background-color flex flex-col justify-between">
+        <ul class="drawer-navbar-list flex flex-col px-4 justify-center items-start">
+            
+                
+                    
+
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                           href="/"
+                        >
+                            <span>
+                                HOME
+                            </span>
+                            
+                                <i class="fa-regular fa-house fa-sm fa-fw"></i>
+                            
+                        </a>
+                        
+
+                        
+                    </li>
+            
+                
+                    
+
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                           href="/archives/"
+                        >
+                            <span>
+                                ARCHIVES
+                            </span>
+                            
+                                <i class="fa-regular fa-box-archive fa-sm fa-fw"></i>
+                            
+                        </a>
+                        
+
+                        
+                    </li>
+            
+                
+                    
+
+                    <li class="drawer-navbar-item-sub text-base my-1.5 flex flex-col w-full">
+                        
+                        <div class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary cursor-pointer text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                             navbar-data-toggle="submenu-Browse"
+                        >
+                            <span>
+                                BROWSE
+                            </span>
+                            
+                                <i class="fa-solid fa-chevron-right fa-sm fa-fw transition-all"></i>
+                            
+                        </div>
+                        
+
+                        
+                            <div class="flex-col items-start px-2 py-2 hidden" data-target="submenu-Browse">
+                                
+                                    <div class="drawer-navbar-item text-base flex flex-col justify-center items-start hover:underline active:underline hover:underline-offset-1 rounded-3xl">
+                                        <a class=" text-third-text-color text-xl"
+                                           href="/categories/">CATEGORIES</a>
+                                    </div>
+                                
+                                    <div class="drawer-navbar-item text-base flex flex-col justify-center items-start hover:underline active:underline hover:underline-offset-1 rounded-3xl">
+                                        <a class=" text-third-text-color text-xl"
+                                           href="/tags/">TAGS</a>
+                                    </div>
+                                
+                                    <div class="drawer-navbar-item text-base flex flex-col justify-center items-start hover:underline active:underline hover:underline-offset-1 rounded-3xl">
+                                        <a class=" text-third-text-color text-xl"
+                                           href="/music/">MUSIC</a>
+                                    </div>
+                                
+                                    <div class="drawer-navbar-item text-base flex flex-col justify-center items-start hover:underline active:underline hover:underline-offset-1 rounded-3xl">
+                                        <a class=" text-third-text-color text-xl"
+                                           href="/link/">LINKS</a>
+                                    </div>
+                                
+                            </div>
+                        
+                    </li>
+            
+                
+                    
+
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                           href="/about/"
+                        >
+                            <span>
+                                ABOUT
+                            </span>
+                            
+                                <i class="fa-regular fa-user fa-sm fa-fw"></i>
+                            
+                        </a>
+                        
+
+                        
+                    </li>
+            
+
+            
+            
+                
+                    
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full active"
+                           href="/categories/"
+                        >
+                            <span>Categories</span>
+                            <i class="fa-regular fa-folder-open fa-sm fa-fw"></i>
+                        </a>
+                    </li>
+                
+                    
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full active"
+                           href="/tags/"
+                        >
+                            <span>Tags</span>
+                            <i class="fa-regular fa-tags fa-sm fa-fw"></i>
+                        </a>
+                    </li>
+                
+                    
+            
+        </ul>
+
+        <div class="statistics flex justify-around my-2.5">
+    <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/tags">
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">28</div>
+        <div class="label text-third-text-color text-sm">Tags</div>
+    </a>
+    <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/categories">
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">7</div>
+        <div class="label text-third-text-color text-sm">Categories</div>
+    </a>
+    <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">20</div>
+        <div class="label text-third-text-color text-sm">Posts</div>
+    </a>
+</div>
+    </div>
+
+    <div class="window-mask"></div>
+
+</header>
+
+
+		</div>
+
+		<div class="main-content-body transition-fade-up">
+			
+
+			<div class="main-content">
+				<div class="post-page-container flex relative justify-between box-border w-full h-full">
+	<div class="article-content-container">
+
+		<div class="article-title relative w-full">
+			
+			<div class="w-full flex items-center pt-6 justify-start">
+				<h1 class="article-title-regular text-second-text-color tracking-tight text-4xl md:text-6xl font-semibold px-2 sm:px-6 md:px-8 py-3">Agentic AI 学习笔记：从工作流设计到评估优化</h1>
+			</div>
+			
+		</div>
+
+		
+		<div class="article-header flex flex-row gap-2 items-center px-2 sm:px-6 md:px-8">
+			<div class="avatar w-[46px] h-[46px] shrink-0 rounded-medium border border-border-color p-px">
+				<img src="/img/KDkey.jpg">
+			</div>
+			<div class="info flex flex-col justify-between">
+				<div class="author flex items-center">
+					<span class="name text-default-text-color text-lg font-semibold">KADG</span>
+					
+				</div>
+				<div class="meta-info">
+					<div class="article-meta-info">
+    <span class="article-date article-meta-item">
+        <i class="fa-regular fa-pen-fancy"></i>&nbsp;
+        <span class="desktop">2026-10-01</span>
+        <span class="mobile">2026-10-01</span>
+        <span class="hover-info">Created</span>
+    </span>
+    
+        <span class="article-date article-meta-item">
+            <i class="fa-regular fa-wrench"></i>&nbsp;
+            <span class="desktop">2026-10-01</span>
+            <span class="mobile">2026-10-01</span>
+            <span class="hover-info">Updated</span>
+        </span>
+    
+
+    
+        <span class="article-categories article-meta-item">
+            <i class="fa-regular fa-folders"></i>&nbsp;
+            <ul>
+                
+                
+                    
+                        
+                        <li>
+                            <a href="/categories/%E7%AC%94%E8%AE%B0%E6%80%BB%E7%BB%93/">笔记总结</a>&nbsp;
+                        </li>
+                    
+                    
+                
+            </ul>
+        </span>
+    
+    
+        <span class="article-tags article-meta-item">
+            <i class="fa-regular fa-tags"></i>&nbsp;
+            <ul>
+                
+                    <li>
+                        <a href="/tags/Agentic-AI/">Agentic AI</a>&nbsp;
+                    </li>
+                
+                    <li>
+                        | <a href="/tags/%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B/">大语言模型</a>&nbsp;
+                    </li>
+                
+                    <li>
+                        | <a href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/">智能体</a>&nbsp;
+                    </li>
+                
+            </ul>
+        </span>
+    
+
+    
+    
+    
+    
+</div>
+
+				</div>
+			</div>
+		</div>
+		
+
+		
+
+
+		<div class="article-content markdown-body px-2 sm:px-6 md:px-8 pb-8">
+			<p>Agentic AI 的核心是让基于大语言模型的应用通过多个步骤完成任务：先拆解目标，再调用工具、检查结果，并根据反馈调整后续行动。实际开发中，工作流是否可靠，取决于步骤设计和评估方法，也取决于模型本身的能力。</p>
 <p>本文按“基础概念 → 任务分解 → 反思 → 工具与 MCP → 评估优化 → 规划 → 多智能体协作”的顺序梳理知识，并以研究报告、发票处理、客服回复和图表生成为例说明如何落地。</p>
 <span id="more"></span>
 <h2 id="一、理解-Agentic-AI">一、理解 Agentic AI</h2>
@@ -181,7 +629,12 @@
 <li>检查事实、结构和引用，必要时补充检索。</li>
 <li>修订并输出报告。</li>
 </ol>
-<p><img src="/img/essay-workflow.png" alt="研究报告工作流：生成大纲、检索资料、写初稿、检查与修订" / loading='lazy'></p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/img/essay-workflow.png"
+                      alt="研究报告工作流：生成大纲、检索资料、写初稿、检查与修订" 
+                ></p>
 <p>一个模型可以完成多个步骤，也可以由不同模型分别负责；使用多个模型并不是 Agentic AI 的必要条件。</p>
 <blockquote>
 <p><strong>术语辨析：</strong> 零样本提示（Zero-shot）指提示中没有提供输入输出示例；单样本和少样本提示则提供一个或多个示例。它们描述的是提示方式。单次生成与多步工作流描述的是执行结构，因此，多步工作流中的某次模型调用也可以使用零样本提示。</p>
@@ -358,7 +811,7 @@
 <p>如果草稿经常出错，先查看错误来自哪一步。查错订单和回复语气不当，需要修改的组件不同。</p>
 <h3 id="2-3-为每一步定义接口">2.3 为每一步定义接口</h3>
 <p>步骤之间尽量传递明确的结构化结果。例如，发票提取结果可以约定为：</p>
-<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;biller&quot;</span><span class="punctuation">:</span> <span class="string">&quot;Example Company&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;biller_address&quot;</span><span class="punctuation">:</span> <span class="string">&quot;Example Address&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;amount_due&quot;</span><span class="punctuation">:</span> <span class="number">1280.5</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;currency&quot;</span><span class="punctuation">:</span> <span class="string">&quot;CNY&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;due_date&quot;</span><span class="punctuation">:</span> <span class="string">&quot;2026-10-15&quot;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Json"><figure class="iseeu highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;biller&quot;</span><span class="punctuation">:</span> <span class="string">&quot;Example Company&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;biller_address&quot;</span><span class="punctuation">:</span> <span class="string">&quot;Example Address&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;amount_due&quot;</span><span class="punctuation">:</span> <span class="number">1280.5</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;currency&quot;</span><span class="punctuation">:</span> <span class="string">&quot;CNY&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;due_date&quot;</span><span class="punctuation">:</span> <span class="string">&quot;2026-10-15&quot;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure></div>
 <p>明确字段名称、数据类型、日期格式，以及缺失信息的处理方式。没有找到到期日时应返回约定的缺失值，例如 <code>null</code>，并进入补充检查流程；不应把开票日期当作到期日。</p>
 <p>原型阶段先跑通少量步骤。只有在某一步表现不佳或难以实现时，再增加分解、反思或人工审核，避免流程无目的地膨胀。</p>
 <h3 id="2-4-逐步细化研究报告工作流">2.4 逐步细化研究报告工作流</h3>
@@ -397,7 +850,7 @@
 <p>步骤也有合并的理由。如果两个环节长期稳定、没有独立调优需求，拆开只增加调用和数据传递，就可以评估合并是否更合适。</p>
 <h3 id="2-5-发票处理的完整链路">2.5 发票处理的完整链路</h3>
 <p>发票处理展示了模型和工具如何承担不同职责：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">接收 PDF</span><br><span class="line">  → 解析文字与版面，必要时进行 OCR</span><br><span class="line">  → 判断文件是否为发票</span><br><span class="line">  → 提取开票方、地址、金额、币种和到期日</span><br><span class="line">  → 检查格式、必填项及原文依据</span><br><span class="line">  → 保存合格记录，标记需要复核的记录</span><br><span class="line">  → 返回保存状态</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Text"><figure class="iseeu highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">接收 PDF</span><br><span class="line">  → 解析文字与版面，必要时进行 OCR</span><br><span class="line">  → 判断文件是否为发票</span><br><span class="line">  → 提取开票方、地址、金额、币种和到期日</span><br><span class="line">  → 检查格式、必填项及原文依据</span><br><span class="line">  → 保存合格记录，标记需要复核的记录</span><br><span class="line">  → 返回保存状态</span><br></pre></td></tr></table></figure></div>
 <p>每一层可能出现不同错误。扫描图片模糊属于输入或 OCR 问题；文字顺序错乱可能属于版面解析问题；把“Invoice date”当作“Due date”属于字段理解问题；正确提取后重复写入，则属于保存逻辑问题。</p>
 <p>为便于复核，字段可以保留对应的原文片段或页码。系统提取 <code>due_date</code> 后，检查器可以确认它是否来自标有到期含义的区域。金额还应与币种一起保存，避免只有数字而没有业务含义。</p>
 <p>在批量任务中，应分别记录解析成功率、字段提取准确率、需人工复核比例和保存成功率。最终只看“保存了多少条记录”，可能掩盖已经保存进去的错误数据。</p>
@@ -408,11 +861,11 @@
 <h2 id="三、反思模式：生成之后检查并修订">三、反思模式：生成之后检查并修订</h2>
 <h3 id="3-1-反思的基本结构">3.1 反思的基本结构</h3>
 <p>反思（Reflection）把生成与检查拆开：先得到初稿，再让同一个模型或另一个模型根据标准审查，最后依据反馈修订。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">任务与约束 → 初稿 → 检查意见 → 修订稿 → 验证结果</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Text"><figure class="iseeu highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">任务与约束 → 初稿 → 检查意见 → 修订稿 → 验证结果</span><br></pre></td></tr></table></figure></div>
 <p>例如，邮件初稿可能存在日期模糊、拼写错误和缺少署名的问题。检查阶段把这些问题具体指出，修订阶段再逐项处理。反思可以是预先编排的固定步骤，不要求系统高度自主。</p>
 <h3 id="3-2-写清楚检查动作和标准">3.2 写清楚检查动作和标准</h3>
 <p>“请让它更好”缺少方向。更有效的反思提示需要说明检查什么、如何报告问题、修改时保留什么。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">请审核下面的客服邮件草稿，并按以下标准检查：</span><br><span class="line">1. 订单号、商品和处理方案是否与提供的记录一致。</span><br><span class="line">2. 是否遗漏客户提出的问题。</span><br><span class="line">3. 语气是否礼貌、专业，是否作出未经依据支持的承诺。</span><br><span class="line">4. 是否出现不应提及的竞争对手名称。</span><br><span class="line"></span><br><span class="line">先列出问题及对应证据，再给出修订稿。</span><br><span class="line">保留原有的正确事实；信息不足时明确说明，不补造细节。</span><br><span class="line"></span><br><span class="line">订单记录：&#123;records&#125;</span><br><span class="line">客户邮件：&#123;customer_email&#125;</span><br><span class="line">初稿：&#123;draft&#125;</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Text"><figure class="iseeu highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">请审核下面的客服邮件草稿，并按以下标准检查：</span><br><span class="line">1. 订单号、商品和处理方案是否与提供的记录一致。</span><br><span class="line">2. 是否遗漏客户提出的问题。</span><br><span class="line">3. 语气是否礼貌、专业，是否作出未经依据支持的承诺。</span><br><span class="line">4. 是否出现不应提及的竞争对手名称。</span><br><span class="line"></span><br><span class="line">先列出问题及对应证据，再给出修订稿。</span><br><span class="line">保留原有的正确事实；信息不足时明确说明，不补造细节。</span><br><span class="line"></span><br><span class="line">订单记录：&#123;records&#125;</span><br><span class="line">客户邮件：&#123;customer_email&#125;</span><br><span class="line">初稿：&#123;draft&#125;</span><br></pre></td></tr></table></figure></div>
 <p>同样的方法可以用于 HTML 标签完整性、代码错误、操作步骤顺序、域名可读性等任务。检查标准应围绕具体失败方式设计。</p>
 <h3 id="3-3-使用外部反馈">3.3 使用外部反馈</h3>
 <p>自我检查仍可能重复模型原有的错误。外部反馈提供新的信息，让修订有可核实的依据。</p>
@@ -455,7 +908,12 @@
 <p>带外部反馈的循环是“生成 → 执行或检查 → 获取反馈 → 修订”。应设置轮次或时间上限，并以验证结果决定是否继续。</p>
 <h3 id="3-4-多模态反思：检查实际生成的图表">3.4 多模态反思：检查实际生成的图表</h3>
 <p>以对比两个年份第一季度咖啡销量为例，模型先生成 Python 绘图代码并执行，再把代码和实际图表交给多模态模型检查。</p>
-<p><img src="/img/chart-reflection.png" alt="图表反思流程：生成并执行第一版代码，检查图片，再修改代码并重新执行" / loading='lazy'></p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/img/chart-reflection.png"
+                      alt="图表反思流程：生成并执行第一版代码，检查图片，再修改代码并重新执行" 
+                ></p>
 <p>检查重点包括：图表类型是否符合比较目标，标题和坐标轴是否清楚，分组与图例是否易读，数值和单位是否与数据一致。只看代码无法发现所有视觉问题，因此检查对象应包含最终图片。</p>
 <p>反思增加了调用次数，是否保留需要比较同一批任务在加入反思前后的质量、延迟和成本，评估方法见第六节。</p>
 <h3 id="3-5-检查与修订为什么可以分成两次调用">3.5 检查与修订为什么可以分成两次调用</h3>
@@ -479,13 +937,13 @@
 <h2 id="四、工具使用：模型请求，程序执行">四、工具使用：模型请求，程序执行</h2>
 <h3 id="4-1-工具调用的闭环">4.1 工具调用的闭环</h3>
 <p>工具可以是函数、API、数据库接口或代码执行环境。模型生成工具调用请求，应用程序负责校验、执行，再把结果送回模型。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">用户问题</span><br><span class="line">  → 模型选择工具并生成参数</span><br><span class="line">  → 程序校验并执行</span><br><span class="line">  → 工具返回结果</span><br><span class="line">  → 模型继续决策或生成回复</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Text"><figure class="iseeu highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">用户问题</span><br><span class="line">  → 模型选择工具并生成参数</span><br><span class="line">  → 程序校验并执行</span><br><span class="line">  → 工具返回结果</span><br><span class="line">  → 模型继续决策或生成回复</span><br></pre></td></tr></table></figure></div>
 <p>例如，回答“现在上海几点？”需要读取实时时钟。模型请求时间工具，程序取得实际时间，模型再将结果组织成自然语言。查询订单、检索资料和安排日程也遵循这个闭环。</p>
 <h3 id="4-2-定义一个时间工具">4.2 定义一个时间工具</h3>
 <p>下面是独立的 Python 函数示例。它使用 IANA 时区名称，返回带日期和时区偏移的时间。</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> datetime <span class="keyword">import</span> datetime</span><br><span class="line"><span class="keyword">from</span> zoneinfo <span class="keyword">import</span> ZoneInfo</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_current_time</span>(<span class="params">timezone: <span class="built_in">str</span></span>) -&gt; <span class="built_in">str</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;返回指定 IANA 时区的当前时间，例如 Asia/Shanghai。&quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">return</span> datetime.now(ZoneInfo(timezone)).isoformat(timespec=<span class="string">&quot;seconds&quot;</span>)</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Python"><figure class="iseeu highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> datetime <span class="keyword">import</span> datetime</span><br><span class="line"><span class="keyword">from</span> zoneinfo <span class="keyword">import</span> ZoneInfo</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_current_time</span>(<span class="params">timezone: <span class="built_in">str</span></span>) -&gt; <span class="built_in">str</span>:</span><br><span class="line">    <span class="string">&quot;&quot;&quot;返回指定 IANA 时区的当前时间，例如 Asia/Shanghai。&quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">return</span> datetime.now(ZoneInfo(timezone)).isoformat(timespec=<span class="string">&quot;seconds&quot;</span>)</span><br></pre></td></tr></table></figure></div>
 <p>工具描述应包含名称、用途和参数约束。下面的 JSON 展示一种常见的函数工具描述形式；具体字段以所用模型接口为准。</p>
-<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;type&quot;</span><span class="punctuation">:</span> <span class="string">&quot;function&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;function&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;name&quot;</span><span class="punctuation">:</span> <span class="string">&quot;get_current_time&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;返回指定 IANA 时区的当前时间&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;parameters&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;type&quot;</span><span class="punctuation">:</span> <span class="string">&quot;object&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;properties&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">        <span class="attr">&quot;timezone&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">          <span class="attr">&quot;type&quot;</span><span class="punctuation">:</span> <span class="string">&quot;string&quot;</span><span class="punctuation">,</span></span><br><span class="line">          <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;IANA 时区名称，例如 Asia/Shanghai 或 Pacific/Auckland&quot;</span></span><br><span class="line">        <span class="punctuation">&#125;</span></span><br><span class="line">      <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;required&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;timezone&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;additionalProperties&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Json"><figure class="iseeu highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;type&quot;</span><span class="punctuation">:</span> <span class="string">&quot;function&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;function&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;name&quot;</span><span class="punctuation">:</span> <span class="string">&quot;get_current_time&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;返回指定 IANA 时区的当前时间&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;parameters&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;type&quot;</span><span class="punctuation">:</span> <span class="string">&quot;object&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;properties&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">        <span class="attr">&quot;timezone&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">          <span class="attr">&quot;type&quot;</span><span class="punctuation">:</span> <span class="string">&quot;string&quot;</span><span class="punctuation">,</span></span><br><span class="line">          <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;IANA 时区名称，例如 Asia/Shanghai 或 Pacific/Auckland&quot;</span></span><br><span class="line">        <span class="punctuation">&#125;</span></span><br><span class="line">      <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;required&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;timezone&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;additionalProperties&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure></div>
 <p>Windows 的 Python 环境如果没有可用的 IANA 时区数据库，需要安装 <code>tzdata</code>。课程中使用 aisuite 简化模型调用和工具封装；理解时应先掌握函数、工具描述、执行器和结果回传之间的关系。</p>
 <h3 id="4-3-从请求到实际执行">4.3 从请求到实际执行</h3>
 <p>早期实现可以让模型输出 <code>FUNCTION: get_current_time(...)</code> 等约定文本，再由程序解析。支持结构化工具调用的接口通常会直接返回工具名称和参数，省去自定义文本协议。</p>
@@ -496,7 +954,7 @@
 <p>执行过程仍然是“模型生成代码 → 隔离环境运行 → 返回输出或错误 → 模型修订”。生成代码应在受限制的环境中运行，并限制文件访问、网络访问、资源用量和执行时间。Python 的 <code>exec()</code> 本身不提供隔离能力。</p>
 <h3 id="4-5-应用程序如何组织工具调用循环">4.5 应用程序如何组织工具调用循环</h3>
 <p>工具使用需要同时管理模型消息与实际执行状态。以下是流程伪代码，模型调用、参数校验和工具执行需要按所用接口实现：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line">messages = 系统提示和用户任务</span><br><span class="line"></span><br><span class="line">在允许的最大轮次内重复：</span><br><span class="line">    response = 调用模型(messages, 可用工具描述)</span><br><span class="line">    保存模型响应到 messages</span><br><span class="line"></span><br><span class="line">    如果 response 没有工具请求：</span><br><span class="line">        返回模型的最终回复</span><br><span class="line"></span><br><span class="line">    对 response 中的每个工具请求：</span><br><span class="line">        检查工具是否已注册</span><br><span class="line">        解析并验证参数</span><br><span class="line">        检查当前任务是否允许执行该操作</span><br><span class="line">        执行工具，捕获返回值、错误和耗时</span><br><span class="line">        将结果关联到对应的调用编号</span><br><span class="line">        把工具结果加入 messages</span><br><span class="line"></span><br><span class="line">达到轮次上限时：</span><br><span class="line">    返回已经完成的结果和未解决事项</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Text"><figure class="iseeu highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line">messages = 系统提示和用户任务</span><br><span class="line"></span><br><span class="line">在允许的最大轮次内重复：</span><br><span class="line">    response = 调用模型(messages, 可用工具描述)</span><br><span class="line">    保存模型响应到 messages</span><br><span class="line"></span><br><span class="line">    如果 response 没有工具请求：</span><br><span class="line">        返回模型的最终回复</span><br><span class="line"></span><br><span class="line">    对 response 中的每个工具请求：</span><br><span class="line">        检查工具是否已注册</span><br><span class="line">        解析并验证参数</span><br><span class="line">        检查当前任务是否允许执行该操作</span><br><span class="line">        执行工具，捕获返回值、错误和耗时</span><br><span class="line">        将结果关联到对应的调用编号</span><br><span class="line">        把工具结果加入 messages</span><br><span class="line"></span><br><span class="line">达到轮次上限时：</span><br><span class="line">    返回已经完成的结果和未解决事项</span><br></pre></td></tr></table></figure></div>
 <p>保存模型的工具请求和对应结果很重要。例如，模型先查询库存再查询价格，需要知道哪个结果对应哪次调用。如果只把几段结果随意拼接回提示，模型可能把商品 A 的库存与商品 B 的价格混在一起。</p>
 <p>对于较大的返回值，可以保留必要字段，并给出可继续读取完整内容的方式。压缩结果时仍需保存来源、记录标识和关键证据。</p>
 <h3 id="4-6-工具接口设计和失败处理">4.6 工具接口设计和失败处理</h3>
@@ -548,16 +1006,21 @@
 <p>代码执行允许模型自由组合过滤、计算和绘图逻辑，适合需求变化较大的数据分析。代价是需要验证代码、输入假设和运行环境，执行边界也更宽。</p>
 <p>两者可以配合：业务系统通过受约束工具返回数据，代码环境负责对这些数据做统计，最终操作仍交由定义明确的业务工具处理。这样既能保留计算灵活性，也能把业务状态变化落实到可检查的接口。</p>
 <h3 id="4-8-用-aisuite-简化工具封装">4.8 用 aisuite 简化工具封装</h3>
-<p>课程使用 aisuite 将 Python 函数作为工具传入模型调用。库负责生成工具描述、执行模型请求的函数，并把结果送回模型。这减少了手动编写工具循环的工作，但开发者仍需定义好函数职责与执行边界。<a target="_blank" rel="noopener" href="https://github.com/andrewyng/aisuite#tool-calling-with-max_turns">aisuite 官方示例</a></p>
+<p>课程使用 aisuite 将 Python 函数作为工具传入模型调用。库负责生成工具描述、执行模型请求的函数，并把结果送回模型。这减少了手动编写工具循环的工作，但开发者仍需定义好函数职责与执行边界。<a class="link"   target="_blank" rel="noopener" href="https://github.com/andrewyng/aisuite#tool-calling-with-max_turns" >aisuite 官方示例<i class="fa-solid fa-arrow-up-right ml-[0.2em] font-light align-text-top text-[0.7em] link-icon"></i></a></p>
 <p>继续使用 4.2 节定义的 <code>get_current_time</code> 函数，可以组织为：</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> aisuite <span class="keyword">as</span> ai</span><br><span class="line"></span><br><span class="line">client = ai.Client()</span><br><span class="line">messages = [</span><br><span class="line">    &#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;system&quot;</span>, <span class="string">&quot;content&quot;</span>: <span class="string">&quot;根据实际工具结果回答时间问题。&quot;</span>&#125;,</span><br><span class="line">    &#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;user&quot;</span>, <span class="string">&quot;content&quot;</span>: <span class="string">&quot;现在上海几点？&quot;</span>&#125;,</span><br><span class="line">]</span><br><span class="line"></span><br><span class="line">response = client.chat.completions.create(</span><br><span class="line">    model=<span class="string">&quot;openai:gpt-4o&quot;</span>,  <span class="comment"># 课程示例名称，按实际可用模型调整</span></span><br><span class="line">    messages=messages,</span><br><span class="line">    tools=[get_current_time],</span><br><span class="line">    max_turns=<span class="number">5</span>,</span><br><span class="line">)</span><br><span class="line"><span class="built_in">print</span>(response.choices[<span class="number">0</span>].message.content)</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Python"><figure class="iseeu highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> aisuite <span class="keyword">as</span> ai</span><br><span class="line"></span><br><span class="line">client = ai.Client()</span><br><span class="line">messages = [</span><br><span class="line">    &#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;system&quot;</span>, <span class="string">&quot;content&quot;</span>: <span class="string">&quot;根据实际工具结果回答时间问题。&quot;</span>&#125;,</span><br><span class="line">    &#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;user&quot;</span>, <span class="string">&quot;content&quot;</span>: <span class="string">&quot;现在上海几点？&quot;</span>&#125;,</span><br><span class="line">]</span><br><span class="line"></span><br><span class="line">response = client.chat.completions.create(</span><br><span class="line">    model=<span class="string">&quot;openai:gpt-4o&quot;</span>,  <span class="comment"># 课程示例名称，按实际可用模型调整</span></span><br><span class="line">    messages=messages,</span><br><span class="line">    tools=[get_current_time],</span><br><span class="line">    max_turns=<span class="number">5</span>,</span><br><span class="line">)</span><br><span class="line"><span class="built_in">print</span>(response.choices[<span class="number">0</span>].message.content)</span><br></pre></td></tr></table></figure></div>
 <p>运行时需要安装 aisuite、对应提供商的 SDK，并在运行环境中配置凭据。模型名称采用 <code>provider:model-name</code> 的形式。<code>max_turns</code> 控制工具交互轮次上限；这里的 5 是示例值，应结合任务长度和预算设置。</p>
 <p>工具函数自身应包含参数类型和清晰说明。包装库可以减少样板代码，但不会替开发者决定业务规则，也不能保证模型每次都选择正确工具。这个示例保留了课程中的调用思路，接口行为已对照官方资料；实际 API 请求需要在配置好环境后验证。</p>
 <h2 id="五、MCP：标准化连接工具和数据">五、MCP：标准化连接工具和数据</h2>
 <h3 id="5-1-MCP-解决什么问题">5.1 MCP 解决什么问题</h3>
-<p>MCP（Model Context Protocol，模型上下文协议）由 Anthropic 于 2024 年发布，提供连接 AI 应用、外部工具与数据源的标准接口。<a target="_blank" rel="noopener" href="https://www.anthropic.com/news/model-context-protocol">Anthropic 发布说明</a></p>
+<p>MCP（Model Context Protocol，模型上下文协议）由 Anthropic 于 2024 年发布，提供连接 AI 应用、外部工具与数据源的标准接口。<a class="link"   target="_blank" rel="noopener" href="https://www.anthropic.com/news/model-context-protocol" >Anthropic 发布说明<i class="fa-solid fa-arrow-up-right ml-[0.2em] font-light align-text-top text-[0.7em] link-icon"></i></a></p>
 <p>假设有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 个应用和 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 类外部系统，分别开发适配可能形成接近 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">m \times n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">m</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 组集成。标准接口允许应用侧连接能力和服务侧封装复用，可用 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>+</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">m+n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">m</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 描述这一思路；这只是架构上的简化，不代表实际开发成本严格按该公式变化。</p>
-<p><img src="/img/mcp-integration.png" alt="MCP 的集成思路：应用侧统一连接，服务侧复用工具封装" / loading='lazy'></p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/img/mcp-integration.png"
+                      alt="MCP 的集成思路：应用侧统一连接，服务侧复用工具封装" 
+                ></p>
 <h3 id="5-2-三个参与方与三类服务能力">5.2 三个参与方与三类服务能力</h3>
 <table>
 <thead>
@@ -581,7 +1044,7 @@
 </tr>
 </tbody>
 </table>
-<p>Server 可以提供三类不同能力：<strong>Tools</strong> 是可调用的操作，<strong>Resources</strong> 是供应用读取的上下文数据，<strong>Prompts</strong> 是可复用的提示模板。三者应分别理解。<a target="_blank" rel="noopener" href="https://modelcontextprotocol.io/docs/learn/architecture">MCP 架构文档</a></p>
+<p>Server 可以提供三类不同能力：<strong>Tools</strong> 是可调用的操作，<strong>Resources</strong> 是供应用读取的上下文数据，<strong>Prompts</strong> 是可复用的提示模板。三者应分别理解。<a class="link"   target="_blank" rel="noopener" href="https://modelcontextprotocol.io/docs/learn/architecture" >MCP 架构文档<i class="fa-solid fa-arrow-up-right ml-[0.2em] font-light align-text-top text-[0.7em] link-icon"></i></a></p>
 <p>例如，总结仓库 README 时，应用通过 MCP 取得文件内容，再交给模型生成摘要。MCP 统一连接方式，工具质量、参数校验和操作权限仍需由应用与服务端落实。</p>
 <h3 id="5-3-一次-MCP-工具使用的逻辑过程">5.3 一次 MCP 工具使用的逻辑过程</h3>
 <p>从应用的角度，可以把过程理解为：Host 建立 Client 与 Server 的连接，了解服务提供的能力，把需要的工具说明交给模型；模型请求某个操作后，Client 将请求传给 Server，Server 执行并返回结果，再由 Host 把结果送回模型。</p>
@@ -620,7 +1083,7 @@
 <p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">y</mi></mrow><mo>=</mo><mfrac><mtext>正确样例数</mtext><mtext>总样例数</mtext></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{Accuracy}=\frac{\text{正确样例数}}{\text{总样例数}}
 </annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathrm" style="margin-right:0.01389em;">Accuracy</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0463em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord cjk_fallback">总样例数</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord cjk_fallback">正确样例数</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></p>
 <p>下面是最小的日期匹配评估示例。输入是已完成格式规范化的字符串列表；缺失预测可记为 <code>None</code>，按错误计算。</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">date_accuracy</span>(<span class="params">predictions, references</span>):</span><br><span class="line">    <span class="keyword">if</span> <span class="built_in">len</span>(predictions) != <span class="built_in">len</span>(references) <span class="keyword">or</span> <span class="keyword">not</span> references:</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;预测和参考列表必须等长且非空&quot;</span>)</span><br><span class="line">    <span class="keyword">if</span> <span class="built_in">any</span>(ref <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">for</span> ref <span class="keyword">in</span> references):</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;参考日期必须完成标注&quot;</span>)</span><br><span class="line">    correct = <span class="built_in">sum</span>(pred == ref <span class="keyword">for</span> pred, ref <span class="keyword">in</span> <span class="built_in">zip</span>(predictions, references))</span><br><span class="line">    <span class="keyword">return</span> correct / <span class="built_in">len</span>(references)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">score = date_accuracy(</span><br><span class="line">    [<span class="string">&quot;2026-10-15&quot;</span>, <span class="string">&quot;2026-10-02&quot;</span>, <span class="literal">None</span>],</span><br><span class="line">    [<span class="string">&quot;2026-10-15&quot;</span>, <span class="string">&quot;2026-10-20&quot;</span>, <span class="string">&quot;2026-10-21&quot;</span>],</span><br><span class="line">)</span><br><span class="line"><span class="built_in">print</span>(<span class="string">f&quot;准确率：<span class="subst">&#123;score:<span class="number">.1</span>%&#125;</span>&quot;</span>)  <span class="comment"># 准确率：33.3%</span></span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Python"><figure class="iseeu highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">date_accuracy</span>(<span class="params">predictions, references</span>):</span><br><span class="line">    <span class="keyword">if</span> <span class="built_in">len</span>(predictions) != <span class="built_in">len</span>(references) <span class="keyword">or</span> <span class="keyword">not</span> references:</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;预测和参考列表必须等长且非空&quot;</span>)</span><br><span class="line">    <span class="keyword">if</span> <span class="built_in">any</span>(ref <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">for</span> ref <span class="keyword">in</span> references):</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;参考日期必须完成标注&quot;</span>)</span><br><span class="line">    correct = <span class="built_in">sum</span>(pred == ref <span class="keyword">for</span> pred, ref <span class="keyword">in</span> <span class="built_in">zip</span>(predictions, references))</span><br><span class="line">    <span class="keyword">return</span> correct / <span class="built_in">len</span>(references)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">score = date_accuracy(</span><br><span class="line">    [<span class="string">&quot;2026-10-15&quot;</span>, <span class="string">&quot;2026-10-02&quot;</span>, <span class="literal">None</span>],</span><br><span class="line">    [<span class="string">&quot;2026-10-15&quot;</span>, <span class="string">&quot;2026-10-20&quot;</span>, <span class="string">&quot;2026-10-21&quot;</span>],</span><br><span class="line">)</span><br><span class="line"><span class="built_in">print</span>(<span class="string">f&quot;准确率：<span class="subst">&#123;score:<span class="number">.1</span>%&#125;</span>&quot;</span>)  <span class="comment"># 准确率：33.3%</span></span><br></pre></td></tr></table></figure></div>
 <p>词数评估还需定义计数规则。英文可以按约定的分词规则统计；中文的字数与词数不同，不能直接用空格切分代替。</p>
 <h3 id="6-3-用-Rubric-约束-LLM-裁判">6.3 用 Rubric 约束 LLM 裁判</h3>
 <p>对于文章清晰度、图表表达等任务，单纯询问“这份结果好不好”很难得到稳定评价。评分量表（Rubric）应把评价拆成可观察的标准。</p>
@@ -662,9 +1125,9 @@
 <h3 id="6-6-为研究报告建立可执行的评分规则">6.6 为研究报告建立可执行的评分规则</h3>
 <p>假设评估任务是“介绍机器人采摘的主要技术难点”，专家为这个样例准备了三个参考观点：果实定位，抓取时避免损伤，以及在遮挡或光照变化下保持可靠性。评分需要判断文章是否说明了这些观点，而不只是出现了对应词语。</p>
 <p>可以向裁判提供下面的提示模板：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">你负责评估研究报告对参考观点的覆盖情况。</span><br><span class="line"></span><br><span class="line">任务：&#123;task&#125;</span><br><span class="line">参考观点：&#123;reference_points&#125;</span><br><span class="line">报告：&#123;report&#125;</span><br><span class="line"></span><br><span class="line">请逐项判断：</span><br><span class="line">1. 报告是否实际讨论了该观点，不能只按关键词出现评分。</span><br><span class="line">2. 讨论是否与当前任务相关。</span><br><span class="line">3. 是否存在明显相反或自相矛盾的表述。</span><br><span class="line"></span><br><span class="line">每项返回 covered=true/false，以及支持判断的原文片段。</span><br><span class="line">无法找到证据时记为未覆盖，不替作者补充论证。</span><br><span class="line">最后返回覆盖项数和总项数。</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Text"><figure class="iseeu highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">你负责评估研究报告对参考观点的覆盖情况。</span><br><span class="line"></span><br><span class="line">任务：&#123;task&#125;</span><br><span class="line">参考观点：&#123;reference_points&#125;</span><br><span class="line">报告：&#123;report&#125;</span><br><span class="line"></span><br><span class="line">请逐项判断：</span><br><span class="line">1. 报告是否实际讨论了该观点，不能只按关键词出现评分。</span><br><span class="line">2. 讨论是否与当前任务相关。</span><br><span class="line">3. 是否存在明显相反或自相矛盾的表述。</span><br><span class="line"></span><br><span class="line">每项返回 covered=true/false，以及支持判断的原文片段。</span><br><span class="line">无法找到证据时记为未覆盖，不替作者补充论证。</span><br><span class="line">最后返回覆盖项数和总项数。</span><br></pre></td></tr></table></figure></div>
 <p>结果可以采用以下自定义结构：</p>
-<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;items&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span></span><br><span class="line">    <span class="punctuation">&#123;</span><span class="attr">&quot;point&quot;</span><span class="punctuation">:</span> <span class="string">&quot;果实定位&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;covered&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">,</span> <span class="attr">&quot;evidence&quot;</span><span class="punctuation">:</span> <span class="string">&quot;报告中的对应原文&quot;</span><span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="punctuation">&#123;</span><span class="attr">&quot;point&quot;</span><span class="punctuation">:</span> <span class="string">&quot;避免损伤&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;covered&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span><span class="punctuation">,</span> <span class="attr">&quot;evidence&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">null</span></span><span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="punctuation">&#123;</span><span class="attr">&quot;point&quot;</span><span class="punctuation">:</span> <span class="string">&quot;遮挡与光照变化&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;covered&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">,</span> <span class="attr">&quot;evidence&quot;</span><span class="punctuation">:</span> <span class="string">&quot;报告中的对应原文&quot;</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;covered_count&quot;</span><span class="punctuation">:</span> <span class="number">2</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;total_count&quot;</span><span class="punctuation">:</span> <span class="number">3</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Json"><figure class="iseeu highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;items&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span></span><br><span class="line">    <span class="punctuation">&#123;</span><span class="attr">&quot;point&quot;</span><span class="punctuation">:</span> <span class="string">&quot;果实定位&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;covered&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">,</span> <span class="attr">&quot;evidence&quot;</span><span class="punctuation">:</span> <span class="string">&quot;报告中的对应原文&quot;</span><span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="punctuation">&#123;</span><span class="attr">&quot;point&quot;</span><span class="punctuation">:</span> <span class="string">&quot;避免损伤&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;covered&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span><span class="punctuation">,</span> <span class="attr">&quot;evidence&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">null</span></span><span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="punctuation">&#123;</span><span class="attr">&quot;point&quot;</span><span class="punctuation">:</span> <span class="string">&quot;遮挡与光照变化&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;covered&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">,</span> <span class="attr">&quot;evidence&quot;</span><span class="punctuation">:</span> <span class="string">&quot;报告中的对应原文&quot;</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;covered_count&quot;</span><span class="punctuation">:</span> <span class="number">2</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;total_count&quot;</span><span class="punctuation">:</span> <span class="number">3</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure></div>
 <p>这衡量的是参考观点覆盖率，不能同时证明事实正确、引用可靠或语言清晰。可以再给这些质量维度设置独立检查，避免把多个目标混在一个笼统总分里。</p>
 <h3 id="6-7-怎样选择和维护测试样例">6.7 怎样选择和维护测试样例</h3>
 <p>初始样例应覆盖真实使用中的主要情况，而不是只挑容易成功的任务。发票场景可以同时包含不同版式、扫描件、多个日期、缺少到期日等输入；客服场景可以包含正常订单、订单不存在、信息冲突及需要人工决定的情况。</p>
@@ -764,7 +1227,7 @@ R=\frac{|S\cap G|}{|G|}
 <p>指标建立后，可以尝试调整结果数量、日期范围或搜索引擎，快速比较组件表现，再确认最终报告是否改善。</p>
 <h3 id="7-4-一个发票错误的逐步定位例子">7.4 一个发票错误的逐步定位例子</h3>
 <p>假设原发票同时包含两行：<code>Invoice date: 2026-10-02</code> 和 <code>Due date: 2026-10-20</code>，最终记录却把到期日保存为 <code>2026-10-02</code>。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">PDF 原件：开票日期 10 月 2 日，到期日期 10 月 20 日</span><br><span class="line">解析结果：两行文字和标签均完整保留</span><br><span class="line">字段提取：due_date = 2026-10-02</span><br><span class="line">格式校验：通过，日期格式合法</span><br><span class="line">保存结果：数据库记录与提取结果一致</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Text"><figure class="iseeu highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">PDF 原件：开票日期 10 月 2 日，到期日期 10 月 20 日</span><br><span class="line">解析结果：两行文字和标签均完整保留</span><br><span class="line">字段提取：due_date = 2026-10-02</span><br><span class="line">格式校验：通过，日期格式合法</span><br><span class="line">保存结果：数据库记录与提取结果一致</span><br></pre></td></tr></table></figure></div>
 <p>从这个过程可以判断：解析器已提供足够信息；格式校验没有能力区分日期语义；保存工具也没有改动字段。首先应改进提取步骤，例如强调两个日期的区别，提供混淆样例，并要求保留字段依据。</p>
 <p>如果解析文本只剩下一个没有标签的日期，结论就不同了。此时应检查版面提取或 OCR，或者让系统识别信息不足并进入复核流程。相同的最终错误，可能有不同根因。</p>
 <h3 id="7-5-用正确的上游结果隔离问题">7.5 用正确的上游结果隔离问题</h3>
@@ -873,22 +1336,22 @@ R=\frac{|S\cap G|}{|G|}
 <p>固定工作流由开发者决定步骤；规划（Planning）让模型根据任务和可用工具决定步骤，并在取得新结果后调整计划。</p>
 <p>例如，用户问“有没有售价低于 100 元且有库存的圆形太阳镜？”系统可以先查商品描述，再查候选商品的价格和库存，最后筛选结果。仅查询商品的请求不需要创建订单。</p>
 <p>自然语言计划适合阅读，但下游程序需要明确的结构。以下是一个<strong>自定义计划格式</strong>：<code>depends_on</code> 表示依赖，<code>input_from</code> 表示执行器要从上一步结果中取得字段；它不是某个工具 API 的现成参数格式。</p>
-<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">[</span></span><br><span class="line">  <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;find_candidates&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;查找圆形太阳镜&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;tool&quot;</span><span class="punctuation">:</span> <span class="string">&quot;get_item_descriptions&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;arguments&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span><span class="attr">&quot;query&quot;</span><span class="punctuation">:</span> <span class="string">&quot;圆形太阳镜&quot;</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;check_prices&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;查询候选商品价格&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;tool&quot;</span><span class="punctuation">:</span> <span class="string">&quot;get_item_price&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;depends_on&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;find_candidates&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;input_from&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span><span class="attr">&quot;item_ids&quot;</span><span class="punctuation">:</span> <span class="string">&quot;find_candidates.item_ids&quot;</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;check_stock&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;查询候选商品库存&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;tool&quot;</span><span class="punctuation">:</span> <span class="string">&quot;check_inventory&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;depends_on&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;find_candidates&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;input_from&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span><span class="attr">&quot;item_ids&quot;</span><span class="punctuation">:</span> <span class="string">&quot;find_candidates.item_ids&quot;</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">]</span></span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Json"><figure class="iseeu highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">[</span></span><br><span class="line">  <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;find_candidates&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;查找圆形太阳镜&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;tool&quot;</span><span class="punctuation">:</span> <span class="string">&quot;get_item_descriptions&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;arguments&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span><span class="attr">&quot;query&quot;</span><span class="punctuation">:</span> <span class="string">&quot;圆形太阳镜&quot;</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;check_prices&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;查询候选商品价格&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;tool&quot;</span><span class="punctuation">:</span> <span class="string">&quot;get_item_price&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;depends_on&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;find_candidates&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;input_from&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span><span class="attr">&quot;item_ids&quot;</span><span class="punctuation">:</span> <span class="string">&quot;find_candidates.item_ids&quot;</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;check_stock&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;description&quot;</span><span class="punctuation">:</span> <span class="string">&quot;查询候选商品库存&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;tool&quot;</span><span class="punctuation">:</span> <span class="string">&quot;check_inventory&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;depends_on&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;find_candidates&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;input_from&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span><span class="attr">&quot;item_ids&quot;</span><span class="punctuation">:</span> <span class="string">&quot;find_candidates.item_ids&quot;</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">]</span></span><br></pre></td></tr></table></figure></div>
 <p>执行器需要校验结构、检查工具和依赖、解析实际结果引用，再生成符合工具 Schema 的参数。取得候选商品后，价格与库存查询可以独立执行，最后按实际结果筛选。</p>
 <p>计划结构合法，只说明程序能读取它；步骤是否合理、权限是否允许、结果是否满足目标，还需要分别检查。运行中还应保存任务状态，设置调用预算、停止条件和失败后的处理方式。</p>
 <h3 id="9-2-用代码表达复杂计划">9.2 用代码表达复杂计划</h3>
 <p>对于聚合、过滤和排序，代码可以更直接地表达多个步骤。例如，分析“哪一个年月的热巧克力销量最高”，可用 Pandas 完成：</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> pandas <span class="keyword">as</span> pd</span><br><span class="line"></span><br><span class="line"><span class="comment"># 示例要求 CSV 包含 date、drink、units 三列。</span></span><br><span class="line"><span class="comment"># date 可解析为日期，units 是数值型销量，drink 使用英文产品标识。</span></span><br><span class="line">df = pd.read_csv(<span class="string">&quot;sales.csv&quot;</span>, parse_dates=[<span class="string">&quot;date&quot;</span>])</span><br><span class="line">cocoa = df.loc[df[<span class="string">&quot;drink&quot;</span>].eq(<span class="string">&quot;hot chocolate&quot;</span>)].copy()</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> cocoa.empty:</span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;没有热巧克力销售记录&quot;</span>)</span><br><span class="line"><span class="keyword">else</span>:</span><br><span class="line">    cocoa[<span class="string">&quot;month&quot;</span>] = cocoa[<span class="string">&quot;date&quot;</span>].dt.to_period(<span class="string">&quot;M&quot;</span>)</span><br><span class="line">    monthly_sales = cocoa.groupby(<span class="string">&quot;month&quot;</span>)[<span class="string">&quot;units&quot;</span>].<span class="built_in">sum</span>()</span><br><span class="line">    highest = monthly_sales.<span class="built_in">max</span>()</span><br><span class="line">    winners = monthly_sales[monthly_sales.eq(highest)]</span><br><span class="line">    <span class="built_in">print</span>(winners.to_string())  <span class="comment"># 保留销量并列最高的年月</span></span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Python"><figure class="iseeu highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> pandas <span class="keyword">as</span> pd</span><br><span class="line"></span><br><span class="line"><span class="comment"># 示例要求 CSV 包含 date、drink、units 三列。</span></span><br><span class="line"><span class="comment"># date 可解析为日期，units 是数值型销量，drink 使用英文产品标识。</span></span><br><span class="line">df = pd.read_csv(<span class="string">&quot;sales.csv&quot;</span>, parse_dates=[<span class="string">&quot;date&quot;</span>])</span><br><span class="line">cocoa = df.loc[df[<span class="string">&quot;drink&quot;</span>].eq(<span class="string">&quot;hot chocolate&quot;</span>)].copy()</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> cocoa.empty:</span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;没有热巧克力销售记录&quot;</span>)</span><br><span class="line"><span class="keyword">else</span>:</span><br><span class="line">    cocoa[<span class="string">&quot;month&quot;</span>] = cocoa[<span class="string">&quot;date&quot;</span>].dt.to_period(<span class="string">&quot;M&quot;</span>)</span><br><span class="line">    monthly_sales = cocoa.groupby(<span class="string">&quot;month&quot;</span>)[<span class="string">&quot;units&quot;</span>].<span class="built_in">sum</span>()</span><br><span class="line">    highest = monthly_sales.<span class="built_in">max</span>()</span><br><span class="line">    winners = monthly_sales[monthly_sales.eq(highest)]</span><br><span class="line">    <span class="built_in">print</span>(winners.to_string())  <span class="comment"># 保留销量并列最高的年月</span></span><br></pre></td></tr></table></figure></div>
 <p>按“年月”分组可以避免把不同年份的同一个月份混在一起。代码只是表达和执行计划的方式，生成之后仍需检查数据假设、计算结果，并在隔离环境中运行。</p>
 <h3 id="9-3-预先规划与边执行边规划">9.3 预先规划与边执行边规划</h3>
 <p>预先规划先列出主要步骤，再按顺序执行。它适合任务目标清楚、依赖关系相对稳定的情况，计划本身也方便人工或程序审查。</p>
 <p>边执行边规划则在每次获得结果后决定下一步。例如，搜索第一次返回的来源不足，模型再生成新的查询；找到一个关键研究方向后，再围绕它补充资料。这种方式能够应对未知信息，但需要记录当前进度，避免反复处理相同问题。</p>
 <p>两者可以结合：先制定高层计划，例如“定位产品 → 核实价格和库存 → 整理答复”，每个阶段内部再根据实际结果决定更细的行动。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">目标与约束</span><br><span class="line">  → 当前计划</span><br><span class="line">  → 选择下一项可执行任务</span><br><span class="line">  → 校验并调用工具</span><br><span class="line">  → 观察实际结果</span><br><span class="line">  → 更新状态，决定继续、调整计划或结束</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Text"><figure class="iseeu highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">目标与约束</span><br><span class="line">  → 当前计划</span><br><span class="line">  → 选择下一项可执行任务</span><br><span class="line">  → 校验并调用工具</span><br><span class="line">  → 观察实际结果</span><br><span class="line">  → 更新状态，决定继续、调整计划或结束</span><br></pre></td></tr></table></figure></div>
 <h3 id="9-4-计划执行需要保存哪些状态">9.4 计划执行需要保存哪些状态</h3>
 <p>计划中应区分“准备做”和“已经完成”。写出“查询库存”只代表计划包含这一动作，只有工具返回并被核实以后，才能把它记为已完成。</p>
 <p>可以采用以下自定义状态结构：</p>
-<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;goal&quot;</span><span class="punctuation">:</span> <span class="string">&quot;查找有库存且售价低于 100 元的圆形太阳镜&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;completed_steps&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;find_candidates&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;pending_steps&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;check_prices&quot;</span><span class="punctuation">,</span> <span class="string">&quot;check_stock&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;results&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;find_candidates&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span><span class="attr">&quot;item_ids&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;A101&quot;</span><span class="punctuation">,</span> <span class="string">&quot;A108&quot;</span><span class="punctuation">]</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;unresolved_questions&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;remaining_tool_calls&quot;</span><span class="punctuation">:</span> <span class="number">6</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Json"><figure class="iseeu highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;goal&quot;</span><span class="punctuation">:</span> <span class="string">&quot;查找有库存且售价低于 100 元的圆形太阳镜&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;completed_steps&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;find_candidates&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;pending_steps&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;check_prices&quot;</span><span class="punctuation">,</span> <span class="string">&quot;check_stock&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;results&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;find_candidates&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span><span class="attr">&quot;item_ids&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;A101&quot;</span><span class="punctuation">,</span> <span class="string">&quot;A108&quot;</span><span class="punctuation">]</span><span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;unresolved_questions&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;remaining_tool_calls&quot;</span><span class="punctuation">:</span> <span class="number">6</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure></div>
 <p>状态里保留已完成步骤、对应结果、未完成任务和剩余预算。执行失败时，还要记录失败类型以及是否已经产生业务状态变化。</p>
 <p>对于研究任务，状态可以记录已查阅来源、已回答问题和仍缺少的证据。这样模型在调整计划时能够基于进展决策，而不是重新从任务开头开始。</p>
 <h3 id="9-5-将计划校验拆成三层">9.5 将计划校验拆成三层</h3>
@@ -940,7 +1403,12 @@ R=\frac{|S\cap G|}{|G|}
 </tr>
 </tbody>
 </table>
-<p><img src="/img/multi-agent-hierarchy.png" alt="双层协作结构：管理者协调研究员、设计师和写作者" / loading='lazy'></p>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/img/multi-agent-hierarchy.png"
+                      alt="双层协作结构：管理者协调研究员、设计师和写作者" 
+                ></p>
 <p>两方“执行者—审查者”协作也很常见，适合生成与审核职责明确的任务。初次实现可以从简单结构开始，只有在职责或并行需求确实增加时再扩展。</p>
 <h3 id="10-3-设计好交接内容">10.3 设计好交接内容</h3>
 <p>每个角色都应有明确的输入、输出和完成标准。交接结果除了结论，还应包含关键证据、来源、未解决问题和必要的结构化数据。</p>
@@ -993,12 +1461,12 @@ R=\frac{|S\cap G|}{|G|}
 <p>角色之间可以使用同一模型，但工具、任务和上下文应与职责一致。写作者需要组织已核实的信息，不应默默把尚未验证的猜测改写成确定结论。</p>
 <h3 id="10-5-用结构化结果交接证据">10.5 用结构化结果交接证据</h3>
 <p>下面是一份研究员交接结果的自定义示例。<code>source_ref</code> 是团队内部可解析的资料引用，实际系统需要把它关联到完整来源。</p>
-<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;subtask&quot;</span><span class="punctuation">:</span> <span class="string">&quot;分析抓取过程中的果实损伤问题&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;status&quot;</span><span class="punctuation">:</span> <span class="string">&quot;completed_with_gaps&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;findings&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span></span><br><span class="line">    <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;claim&quot;</span><span class="punctuation">:</span> <span class="string">&quot;需要在抓取稳定性与接触损伤之间权衡&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;evidence&quot;</span><span class="punctuation">:</span> <span class="string">&quot;已读取资料中的相关原文片段&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;source_ref&quot;</span><span class="punctuation">:</span> <span class="string">&quot;source-01&quot;</span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;unresolved_questions&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;缺少统一条件下的损伤率对比数据&quot;</span><span class="punctuation">]</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Json"><figure class="iseeu highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;subtask&quot;</span><span class="punctuation">:</span> <span class="string">&quot;分析抓取过程中的果实损伤问题&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;status&quot;</span><span class="punctuation">:</span> <span class="string">&quot;completed_with_gaps&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;findings&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span></span><br><span class="line">    <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;claim&quot;</span><span class="punctuation">:</span> <span class="string">&quot;需要在抓取稳定性与接触损伤之间权衡&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;evidence&quot;</span><span class="punctuation">:</span> <span class="string">&quot;已读取资料中的相关原文片段&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;source_ref&quot;</span><span class="punctuation">:</span> <span class="string">&quot;source-01&quot;</span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;unresolved_questions&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;缺少统一条件下的损伤率对比数据&quot;</span><span class="punctuation">]</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure></div>
 <p>管理者看到这份结果后，可以保留已有结论，并安排补充检索，而不是让写作者自行填补缺失数据。<code>completed_with_gaps</code> 也让“做完指定检索动作”和“获得充分证据”之间的区别可见。</p>
 <p>对于计算任务，交接还应包含数据范围、清洗规则和计算方法。只交一个最终数字，其他角色很难判断它能否用于当前报告。</p>
 <h3 id="10-6-并行分工与顺序依赖">10.6 并行分工与顺序依赖</h3>
 <p>可以并行研究不同子问题，但写作需要等待必要证据。审查可以提前检查已完成章节，最终核查则需要看到完整报告及其来源。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">管理者确定目标与大纲</span><br><span class="line">  ├─ 研究员 A：定位与识别问题 ─┐</span><br><span class="line">  ├─ 研究员 B：抓取与损伤问题 ─┼→ 汇总与冲突检查 → 写作 → 审查 → 修订</span><br><span class="line">  └─ 研究员 C：环境适应问题 ───┘</span><br></pre></td></tr></table></figure>
+<div class="code-container" data-rel="Text"><figure class="iseeu highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">管理者确定目标与大纲</span><br><span class="line">  ├─ 研究员 A：定位与识别问题 ─┐</span><br><span class="line">  ├─ 研究员 B：抓取与损伤问题 ─┼→ 汇总与冲突检查 → 写作 → 审查 → 修订</span><br><span class="line">  └─ 研究员 C：环境适应问题 ───┘</span><br></pre></td></tr></table></figure></div>
 <p>并行的前提是子任务能够独立推进，并且不会争用同一份需要修改的状态。如果多个角色同时编辑同一文档或业务记录，需要明确谁拥有修改权，以及如何合并结果。</p>
 <p>管理者还应检查不同子任务的口径是否一致。例如，某个研究员讨论实验室环境，另一个讨论露天果园，汇总时不能直接把两者的数据作为同一条件下的比较。</p>
 <h3 id="10-7-常见协作失败及处理方式">10.7 常见协作失败及处理方式</h3>
@@ -1110,96 +1578,454 @@ R=\frac{|S\cap G|}{|G|}
 </table>
 <p>学习这些模式时，可以先围绕一个熟悉的任务实践。例如，从几张发票开始，完成解析、提取、评估和错误分析，再尝试反思；随后把同样的开发方法迁移到研究报告或客服流程。这样更容易理解每个新增组件解决了什么问题。</p>
 <h2 id="资料来源与署名">资料来源与署名</h2>
-<p>本文依据吴恩达的 <a target="_blank" rel="noopener" href="https://learn.deeplearning.ai/courses/agentic-ai/">DeepLearning.AI Agentic AI 课程</a>及 <a target="_blank" rel="noopener" href="https://github.com/datawhalechina/agentic-ai">Datawhale 中文学习资料</a>整理改写。中文笔记贡献者包括陈辅元、杨若朴；汇总整理：KADG。文中的四张课程图示保留自原始资料。</p>
-<p>MCP 相关概念参考了 <a target="_blank" rel="noopener" href="https://www.anthropic.com/news/model-context-protocol">Anthropic 发布说明</a>与 <a target="_blank" rel="noopener" href="https://modelcontextprotocol.io/docs/learn/architecture">MCP 官方架构文档</a>。代码为围绕知识点整理的教学示例，数据结构和运行假设已在相应段落注明。</p>
-<p>中文资料 README 标注内容采用 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>；本篇整理文本沿用该许可，并保留来源和署名。</p>
-</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://KADG777.github.io">KADG</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://kadg777.github.io/2026/10/01/agentic-ai-notes/">https://kadg777.github.io/2026/10/01/agentic-ai-notes/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://KADG777.github.io" target="_blank">KBLOG</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Agentic-AI/">Agentic AI</a><a class="post-meta__tags" href="/tags/%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B/">大语言模型</a><a class="post-meta__tags" href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/">智能体</a></div><div class="post-share"><div class="social-share" data-image="/img/KDkey.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/07/21/Kaggle%E5%85%A5%E9%97%A8%E4%B8%8E%E9%9A%8F%E6%9C%BA%E6%A3%AE%E6%9E%97%E5%92%8C%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81/" title="Kaggle入门与随机森林和交叉验证"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">Kaggle入门与随机森林和交叉验证</div></div><div class="info-2"><div class="info-item-1">Kaggle 入门：用随机森林完成 Titanic 生存预测 Kaggle 的 Titanic 是一个经典的二分类入门项目：根据乘客的船舱等级、性别、同行亲属数量和票价等信息，预测乘客是否生还。它的数据规模不大，却包含了一个完整机器学习项目的主要环节：读取数据、探索数据、处理特征、训练模型、验证效果以及生成提交文件。 本文将使用随机森林建立一个简单、可复现的基线模型，并用分层五折交叉验证评估模型的泛化能力。 1. Kaggle 比赛的基本流程 一个完整的 Kaggle 入门流程通常包括：  下载比赛提供的 train.csv 和 test.csv； 从训练集中分离特征 XXX 与标签 yyy； 清洗缺失值并转换分类变量； 使用交叉验证评估模型； 在完整训练集上重新训练模型； 预测测试集并生成符合要求的 CSV 文件； 将结果提交到 Kaggle，查看排行榜得分。  训练集中的 Survived 是需要预测的标签：  0：未生还； 1：生还。  测试集没有 Survived 列，因为这正是参赛者需要提交的预测结果。 2. 读取并认识数据 先导入所需的库，并读取数据文件： 12345...</div></div></div></a></nav><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div><div class="comment-wrap"><div><div id="giscus-wrap"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E7%90%86%E8%A7%A3-Agentic-AI"><span class="toc-text">一、理解 Agentic AI</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E4%BB%8E%E5%8D%95%E6%AC%A1%E7%94%9F%E6%88%90%E5%88%B0%E5%A4%9A%E6%AD%A5%E5%B7%A5%E4%BD%9C%E6%B5%81"><span class="toc-text">1.1 从单次生成到多步工作流</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E8%87%AA%E4%B8%BB%E6%80%A7%E6%98%AF%E4%B8%80%E4%B8%AA%E8%BF%9E%E7%BB%AD%E7%A8%8B%E5%BA%A6"><span class="toc-text">1.2 自主性是一个连续程度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-3-%E4%BB%B7%E5%80%BC%E4%B8%8E%E9%80%82%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="toc-text">1.3 价值与适用场景</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-4-%E5%9B%9B%E7%A7%8D%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F%E5%88%86%E5%88%AB%E8%A7%A3%E5%86%B3%E4%BB%80%E4%B9%88%E9%97%AE%E9%A2%98"><span class="toc-text">1.4 四种设计模式分别解决什么问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-5-%E5%A6%82%E4%BD%95%E5%88%A4%E6%96%AD%E5%B7%A5%E4%BD%9C%E6%B5%81%E6%98%AF%E5%90%A6%E7%9C%9F%E7%9A%84%E5%B8%A6%E6%9D%A5%E6%94%B6%E7%9B%8A"><span class="toc-text">1.5 如何判断工作流是否真的带来收益</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E6%8A%8A%E4%BB%BB%E5%8A%A1%E6%8B%86%E6%88%90%E5%8F%AF%E6%89%A7%E8%A1%8C%E7%9A%84%E5%B7%A5%E4%BD%9C%E6%B5%81"><span class="toc-text">二、把任务拆成可执行的工作流</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E4%BB%8E%E4%BA%BA%E7%B1%BB%E7%9A%84%E5%81%9A%E6%B3%95%E5%87%BA%E5%8F%91"><span class="toc-text">2.1 从人类的做法出发</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E4%B8%80%E4%B8%AA%E5%AE%8C%E6%95%B4%E4%BE%8B%E5%AD%90%EF%BC%9A%E5%9B%9E%E5%A4%8D%E5%8F%91%E9%94%99%E8%B4%A7%E7%9A%84%E5%AE%A2%E6%88%B7%E9%82%AE%E4%BB%B6"><span class="toc-text">2.2 一个完整例子：回复发错货的客户邮件</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E4%B8%BA%E6%AF%8F%E4%B8%80%E6%AD%A5%E5%AE%9A%E4%B9%89%E6%8E%A5%E5%8F%A3"><span class="toc-text">2.3 为每一步定义接口</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E9%80%90%E6%AD%A5%E7%BB%86%E5%8C%96%E7%A0%94%E7%A9%B6%E6%8A%A5%E5%91%8A%E5%B7%A5%E4%BD%9C%E6%B5%81"><span class="toc-text">2.4 逐步细化研究报告工作流</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-5-%E5%8F%91%E7%A5%A8%E5%A4%84%E7%90%86%E7%9A%84%E5%AE%8C%E6%95%B4%E9%93%BE%E8%B7%AF"><span class="toc-text">2.5 发票处理的完整链路</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-6-%E7%94%A8%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA%E7%BA%A6%E5%AE%9A%E5%87%8F%E5%B0%91%E9%94%99%E8%AF%AF%E4%BC%A0%E6%92%AD"><span class="toc-text">2.6 用输入输出约定减少错误传播</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E5%8F%8D%E6%80%9D%E6%A8%A1%E5%BC%8F%EF%BC%9A%E7%94%9F%E6%88%90%E4%B9%8B%E5%90%8E%E6%A3%80%E6%9F%A5%E5%B9%B6%E4%BF%AE%E8%AE%A2"><span class="toc-text">三、反思模式：生成之后检查并修订</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E5%8F%8D%E6%80%9D%E7%9A%84%E5%9F%BA%E6%9C%AC%E7%BB%93%E6%9E%84"><span class="toc-text">3.1 反思的基本结构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E5%86%99%E6%B8%85%E6%A5%9A%E6%A3%80%E6%9F%A5%E5%8A%A8%E4%BD%9C%E5%92%8C%E6%A0%87%E5%87%86"><span class="toc-text">3.2 写清楚检查动作和标准</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E4%BD%BF%E7%94%A8%E5%A4%96%E9%83%A8%E5%8F%8D%E9%A6%88"><span class="toc-text">3.3 使用外部反馈</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E5%A4%9A%E6%A8%A1%E6%80%81%E5%8F%8D%E6%80%9D%EF%BC%9A%E6%A3%80%E6%9F%A5%E5%AE%9E%E9%99%85%E7%94%9F%E6%88%90%E7%9A%84%E5%9B%BE%E8%A1%A8"><span class="toc-text">3.4 多模态反思：检查实际生成的图表</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-5-%E6%A3%80%E6%9F%A5%E4%B8%8E%E4%BF%AE%E8%AE%A2%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8F%AF%E4%BB%A5%E5%88%86%E6%88%90%E4%B8%A4%E6%AC%A1%E8%B0%83%E7%94%A8"><span class="toc-text">3.5 检查与修订为什么可以分成两次调用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-6-%E4%B8%80%E4%B8%AA%E5%85%B7%E4%BD%93%E7%9A%84%E9%82%AE%E4%BB%B6%E5%8F%8D%E6%80%9D%E4%BE%8B%E5%AD%90"><span class="toc-text">3.6 一个具体的邮件反思例子</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-%E5%8F%8D%E6%80%9D%E5%BE%AA%E7%8E%AF%E7%9A%84%E5%81%9C%E6%AD%A2%E6%9D%A1%E4%BB%B6"><span class="toc-text">3.7 反思循环的停止条件</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E5%B7%A5%E5%85%B7%E4%BD%BF%E7%94%A8%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%AF%B7%E6%B1%82%EF%BC%8C%E7%A8%8B%E5%BA%8F%E6%89%A7%E8%A1%8C"><span class="toc-text">四、工具使用：模型请求，程序执行</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8%E7%9A%84%E9%97%AD%E7%8E%AF"><span class="toc-text">4.1 工具调用的闭环</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E5%AE%9A%E4%B9%89%E4%B8%80%E4%B8%AA%E6%97%B6%E9%97%B4%E5%B7%A5%E5%85%B7"><span class="toc-text">4.2 定义一个时间工具</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-%E4%BB%8E%E8%AF%B7%E6%B1%82%E5%88%B0%E5%AE%9E%E9%99%85%E6%89%A7%E8%A1%8C"><span class="toc-text">4.3 从请求到实际执行</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-4-%E4%BB%A3%E7%A0%81%E6%89%A7%E8%A1%8C%E4%B9%9F%E6%98%AF%E4%B8%80%E7%A7%8D%E5%B7%A5%E5%85%B7"><span class="toc-text">4.4 代码执行也是一种工具</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-5-%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F%E5%A6%82%E4%BD%95%E7%BB%84%E7%BB%87%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8%E5%BE%AA%E7%8E%AF"><span class="toc-text">4.5 应用程序如何组织工具调用循环</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-6-%E5%B7%A5%E5%85%B7%E6%8E%A5%E5%8F%A3%E8%AE%BE%E8%AE%A1%E5%92%8C%E5%A4%B1%E8%B4%A5%E5%A4%84%E7%90%86"><span class="toc-text">4.6 工具接口设计和失败处理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-7-%E5%9B%BA%E5%AE%9A%E5%B7%A5%E5%85%B7%E4%B8%8E%E4%BB%A3%E7%A0%81%E6%89%A7%E8%A1%8C%E5%A6%82%E4%BD%95%E9%80%89%E6%8B%A9"><span class="toc-text">4.7 固定工具与代码执行如何选择</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-8-%E7%94%A8-aisuite-%E7%AE%80%E5%8C%96%E5%B7%A5%E5%85%B7%E5%B0%81%E8%A3%85"><span class="toc-text">4.8 用 aisuite 简化工具封装</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81MCP%EF%BC%9A%E6%A0%87%E5%87%86%E5%8C%96%E8%BF%9E%E6%8E%A5%E5%B7%A5%E5%85%B7%E5%92%8C%E6%95%B0%E6%8D%AE"><span class="toc-text">五、MCP：标准化连接工具和数据</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-MCP-%E8%A7%A3%E5%86%B3%E4%BB%80%E4%B9%88%E9%97%AE%E9%A2%98"><span class="toc-text">5.1 MCP 解决什么问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E4%B8%89%E4%B8%AA%E5%8F%82%E4%B8%8E%E6%96%B9%E4%B8%8E%E4%B8%89%E7%B1%BB%E6%9C%8D%E5%8A%A1%E8%83%BD%E5%8A%9B"><span class="toc-text">5.2 三个参与方与三类服务能力</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-%E4%B8%80%E6%AC%A1-MCP-%E5%B7%A5%E5%85%B7%E4%BD%BF%E7%94%A8%E7%9A%84%E9%80%BB%E8%BE%91%E8%BF%87%E7%A8%8B"><span class="toc-text">5.3 一次 MCP 工具使用的逻辑过程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-4-%E6%A0%87%E5%87%86%E5%8D%8F%E8%AE%AE%E4%B8%8E%E4%B8%9A%E5%8A%A1%E5%AE%9E%E7%8E%B0%E5%90%84%E8%87%AA%E8%B4%9F%E8%B4%A3%E4%BB%80%E4%B9%88"><span class="toc-text">5.4 标准协议与业务实现各自负责什么</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E5%BB%BA%E7%AB%8B%E8%AF%84%E4%BC%B0%EF%BC%8C%E8%AE%A9%E6%94%B9%E8%BF%9B%E5%8F%AF%E4%BB%A5%E9%AA%8C%E8%AF%81"><span class="toc-text">六、建立评估，让改进可以验证</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-%E4%BB%8E%E4%B8%80%E4%B8%AA%E5%B0%8F%E5%9E%8B%E6%B5%8B%E8%AF%95%E9%9B%86%E5%BC%80%E5%A7%8B"><span class="toc-text">6.1 从一个小型测试集开始</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-%E4%B8%A4%E4%B8%AA%E7%BB%B4%E5%BA%A6%E9%80%89%E6%8B%A9%E8%AF%84%E4%BC%B0%E6%96%B9%E6%B3%95"><span class="toc-text">6.2 两个维度选择评估方法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-3-%E7%94%A8-Rubric-%E7%BA%A6%E6%9D%9F-LLM-%E8%A3%81%E5%88%A4"><span class="toc-text">6.3 用 Rubric 约束 LLM 裁判</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-4-%E5%90%8C%E6%97%B6%E4%BF%9D%E7%95%99%E7%AB%AF%E5%88%B0%E7%AB%AF%E5%92%8C%E7%BB%84%E4%BB%B6%E7%BA%A7%E8%AF%84%E4%BC%B0"><span class="toc-text">6.4 同时保留端到端和组件级评估</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-5-%E8%AF%84%E4%BC%B0%E5%8F%8D%E6%80%9D%E7%9A%84%E5%AE%9E%E9%99%85%E6%94%B6%E7%9B%8A"><span class="toc-text">6.5 评估反思的实际收益</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-6-%E4%B8%BA%E7%A0%94%E7%A9%B6%E6%8A%A5%E5%91%8A%E5%BB%BA%E7%AB%8B%E5%8F%AF%E6%89%A7%E8%A1%8C%E7%9A%84%E8%AF%84%E5%88%86%E8%A7%84%E5%88%99"><span class="toc-text">6.6 为研究报告建立可执行的评分规则</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-7-%E6%80%8E%E6%A0%B7%E9%80%89%E6%8B%A9%E5%92%8C%E7%BB%B4%E6%8A%A4%E6%B5%8B%E8%AF%95%E6%A0%B7%E4%BE%8B"><span class="toc-text">6.7 怎样选择和维护测试样例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-8-%E4%B8%8D%E5%90%8C%E6%8C%87%E6%A0%87%E6%B5%8B%E9%87%8F%E7%9A%84%E6%98%AF%E4%B8%8D%E5%90%8C%E7%9B%AE%E6%A0%87"><span class="toc-text">6.8 不同指标测量的是不同目标</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-9-%E8%AF%84%E4%BC%B0%E7%B3%BB%E7%BB%9F%E6%9C%AC%E8%BA%AB%E4%B9%9F%E9%9C%80%E8%A6%81%E6%A3%80%E6%9F%A5"><span class="toc-text">6.9 评估系统本身也需要检查</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81%E9%94%99%E8%AF%AF%E5%88%86%E6%9E%90%EF%BC%9A%E6%89%BE%E5%88%B0%E6%9C%80%E5%80%BC%E5%BE%97%E6%94%B9%E8%BF%9B%E7%9A%84%E6%AD%A5%E9%AA%A4"><span class="toc-text">七、错误分析：找到最值得改进的步骤</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-%E6%9F%A5%E7%9C%8B-Trace-%E5%92%8C%E4%B8%AD%E9%97%B4%E7%BB%93%E6%9E%9C"><span class="toc-text">7.1 查看 Trace 和中间结果</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-%E5%AF%B9%E5%A4%B1%E8%B4%A5%E6%A1%88%E4%BE%8B%E5%88%86%E7%B1%BB%E5%B9%B6%E7%BB%9F%E8%AE%A1"><span class="toc-text">7.2 对失败案例分类并统计</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-3-%E7%94%A8%E7%BB%84%E4%BB%B6%E6%8C%87%E6%A0%87%E5%BF%AB%E9%80%9F%E8%B0%83%E4%BC%98"><span class="toc-text">7.3 用组件指标快速调优</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-4-%E4%B8%80%E4%B8%AA%E5%8F%91%E7%A5%A8%E9%94%99%E8%AF%AF%E7%9A%84%E9%80%90%E6%AD%A5%E5%AE%9A%E4%BD%8D%E4%BE%8B%E5%AD%90"><span class="toc-text">7.4 一个发票错误的逐步定位例子</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-5-%E7%94%A8%E6%AD%A3%E7%A1%AE%E7%9A%84%E4%B8%8A%E6%B8%B8%E7%BB%93%E6%9E%9C%E9%9A%94%E7%A6%BB%E9%97%AE%E9%A2%98"><span class="toc-text">7.5 用正确的上游结果隔离问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-6-%E4%BC%98%E5%85%88%E7%BA%A7%E4%B8%8D%E5%8F%AA%E7%9C%8B%E9%94%99%E8%AF%AF%E6%AC%A1%E6%95%B0"><span class="toc-text">7.6 优先级不只看错误次数</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E6%8C%89%E8%AF%81%E6%8D%AE%E4%BC%98%E5%8C%96%E8%B4%A8%E9%87%8F%E3%80%81%E5%BB%B6%E8%BF%9F%E5%92%8C%E6%88%90%E6%9C%AC"><span class="toc-text">八、按证据优化质量、延迟和成本</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-%E6%A0%B9%E6%8D%AE%E5%87%BA%E9%94%99%E7%BB%84%E4%BB%B6%E9%80%89%E6%8B%A9%E6%96%B9%E6%B3%95"><span class="toc-text">8.1 根据出错组件选择方法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-%E5%85%88%E8%AE%A1%E6%97%B6%EF%BC%8C%E5%86%8D%E4%BC%98%E5%8C%96%E5%BB%B6%E8%BF%9F"><span class="toc-text">8.2 先计时，再优化延迟</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E6%89%BE%E5%88%B0%E6%88%90%E6%9C%AC%E6%9C%80%E9%AB%98%E7%9A%84%E6%AD%A5%E9%AA%A4"><span class="toc-text">8.3 找到成本最高的步骤</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E6%8F%90%E7%A4%BA%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E5%92%8C%E6%A8%A1%E5%9E%8B%E5%88%86%E5%88%AB%E6%80%8E%E6%A0%B7%E6%94%B9%E8%BF%9B"><span class="toc-text">8.4 提示、上下文和模型分别怎样改进</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-5-%E4%BC%98%E5%8C%96%E4%B8%8A%E4%B8%8B%E6%96%87%E4%B8%8E%E9%87%8D%E5%A4%8D%E5%B7%A5%E4%BD%9C"><span class="toc-text">8.5 优化上下文与重复工作</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-6-%E4%BB%8E%E5%8E%9F%E5%9E%8B%E5%88%B0%E6%88%90%E7%86%9F%E7%B3%BB%E7%BB%9F%E7%9A%84%E5%88%86%E6%9E%90%E6%96%B9%E5%BC%8F"><span class="toc-text">8.6 从原型到成熟系统的分析方式</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81%E8%A7%84%E5%88%92%E6%A8%A1%E5%BC%8F%EF%BC%9A%E5%8A%A8%E6%80%81%E5%86%B3%E5%AE%9A%E8%A1%8C%E5%8A%A8%E9%A1%BA%E5%BA%8F"><span class="toc-text">九、规划模式：动态决定行动顺序</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#9-1-%E8%AE%A9%E6%A8%A1%E5%9E%8B%E7%94%9F%E6%88%90%E8%AE%A1%E5%88%92%EF%BC%8C%E5%86%8D%E9%80%90%E6%AD%A5%E6%89%A7%E8%A1%8C"><span class="toc-text">9.1 让模型生成计划，再逐步执行</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-2-%E7%94%A8%E4%BB%A3%E7%A0%81%E8%A1%A8%E8%BE%BE%E5%A4%8D%E6%9D%82%E8%AE%A1%E5%88%92"><span class="toc-text">9.2 用代码表达复杂计划</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-3-%E9%A2%84%E5%85%88%E8%A7%84%E5%88%92%E4%B8%8E%E8%BE%B9%E6%89%A7%E8%A1%8C%E8%BE%B9%E8%A7%84%E5%88%92"><span class="toc-text">9.3 预先规划与边执行边规划</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-4-%E8%AE%A1%E5%88%92%E6%89%A7%E8%A1%8C%E9%9C%80%E8%A6%81%E4%BF%9D%E5%AD%98%E5%93%AA%E4%BA%9B%E7%8A%B6%E6%80%81"><span class="toc-text">9.4 计划执行需要保存哪些状态</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-5-%E5%B0%86%E8%AE%A1%E5%88%92%E6%A0%A1%E9%AA%8C%E6%8B%86%E6%88%90%E4%B8%89%E5%B1%82"><span class="toc-text">9.5 将计划校验拆成三层</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-6-%E5%A4%B1%E8%B4%A5%E6%81%A2%E5%A4%8D%E4%B8%8E%E5%AE%8C%E6%88%90%E6%A0%87%E5%87%86"><span class="toc-text">9.6 失败恢复与完成标准</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E3%80%81%E5%A4%9A%E6%99%BA%E8%83%BD%E4%BD%93%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%9B%B4%E7%BB%95%E8%81%8C%E8%B4%A3%E5%88%86%E5%B7%A5"><span class="toc-text">十、多智能体协作：围绕职责分工</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#10-1-%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E6%8B%86%E6%88%90%E5%A4%9A%E4%B8%AA%E6%99%BA%E8%83%BD%E4%BD%93"><span class="toc-text">10.1 什么时候拆成多个智能体</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-2-%E5%9B%9B%E7%A7%8D%E5%B8%B8%E8%A7%81%E9%80%9A%E4%BF%A1%E7%BB%93%E6%9E%84"><span class="toc-text">10.2 四种常见通信结构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-3-%E8%AE%BE%E8%AE%A1%E5%A5%BD%E4%BA%A4%E6%8E%A5%E5%86%85%E5%AE%B9"><span class="toc-text">10.3 设计好交接内容</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-4-%E5%B0%86%E8%A7%92%E8%89%B2%E8%90%BD%E5%88%B0%E4%BB%BB%E5%8A%A1%E5%92%8C%E5%B7%A5%E5%85%B7%E4%B8%8A"><span class="toc-text">10.4 将角色落到任务和工具上</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-5-%E7%94%A8%E7%BB%93%E6%9E%84%E5%8C%96%E7%BB%93%E6%9E%9C%E4%BA%A4%E6%8E%A5%E8%AF%81%E6%8D%AE"><span class="toc-text">10.5 用结构化结果交接证据</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-6-%E5%B9%B6%E8%A1%8C%E5%88%86%E5%B7%A5%E4%B8%8E%E9%A1%BA%E5%BA%8F%E4%BE%9D%E8%B5%96"><span class="toc-text">10.6 并行分工与顺序依赖</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-7-%E5%B8%B8%E8%A7%81%E5%8D%8F%E4%BD%9C%E5%A4%B1%E8%B4%A5%E5%8F%8A%E5%A4%84%E7%90%86%E6%96%B9%E5%BC%8F"><span class="toc-text">10.7 常见协作失败及处理方式</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E4%B8%80%E3%80%81%E6%8A%8A%E7%9F%A5%E8%AF%86%E8%BF%9E%E6%88%90%E4%B8%80%E4%B8%AA%E5%BC%80%E5%8F%91%E9%97%AD%E7%8E%AF"><span class="toc-text">十一、把知识连成一个开发闭环</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#11-1-%E8%B4%AF%E7%A9%BF%E5%BC%80%E5%8F%91%E8%BF%87%E7%A8%8B%E7%9A%84%E5%9B%9B%E7%B1%BB%E8%AE%B0%E5%BD%95"><span class="toc-text">11.1 贯穿开发过程的四类记录</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#11-2-%E4%B8%80%E4%B8%AA%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E5%AE%9E%E8%B7%B5%E6%A3%80%E6%9F%A5%E6%B8%85%E5%8D%95"><span class="toc-text">11.2 一个可复用的实践检查清单</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B5%84%E6%96%99%E6%9D%A5%E6%BA%90%E4%B8%8E%E7%BD%B2%E5%90%8D"><span class="toc-text">资料来源与署名</span></a></li></ol></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By KADG</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.2</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.2"></script><script src="/js/main.js?v=5.5.2"></script><script src="https://cdn.jsdelivr.net/npm/instant.page@5.2.0/instantpage.min.js" type="module"></script><div class="js-pjax"><script>(async () => {
-  const showKatex = () => {
-    document.querySelectorAll('#article-container .katex').forEach(el => el.classList.add('katex-show'))
-  }
+<p>本文依据吴恩达的 <a class="link"   target="_blank" rel="noopener" href="https://learn.deeplearning.ai/courses/agentic-ai/" >DeepLearning.AI Agentic AI 课程<i class="fa-solid fa-arrow-up-right ml-[0.2em] font-light align-text-top text-[0.7em] link-icon"></i></a>及 <a class="link"   target="_blank" rel="noopener" href="https://github.com/datawhalechina/agentic-ai" >Datawhale 中文学习资料<i class="fa-solid fa-arrow-up-right ml-[0.2em] font-light align-text-top text-[0.7em] link-icon"></i></a>整理改写。中文笔记贡献者包括陈辅元、杨若朴；汇总整理：KADG。文中的四张课程图示保留自原始资料。</p>
+<p>MCP 相关概念参考了 <a class="link"   target="_blank" rel="noopener" href="https://www.anthropic.com/news/model-context-protocol" >Anthropic 发布说明<i class="fa-solid fa-arrow-up-right ml-[0.2em] font-light align-text-top text-[0.7em] link-icon"></i></a>与 <a class="link"   target="_blank" rel="noopener" href="https://modelcontextprotocol.io/docs/learn/architecture" >MCP 官方架构文档<i class="fa-solid fa-arrow-up-right ml-[0.2em] font-light align-text-top text-[0.7em] link-icon"></i></a>。代码为围绕知识点整理的教学示例，数据结构和运行假设已在相应段落注明。</p>
+<p>中文资料 README 标注内容采用 <a class="link"   target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" >CC BY-NC-SA 4.0<i class="fa-solid fa-arrow-up-right ml-[0.2em] font-light align-text-top text-[0.7em] link-icon"></i></a>；本篇整理文本沿用该许可，并保留来源和署名。</p>
 
-  if (!window.katex_js_css) {
-    window.katex_js_css = true
-    await btf.getCSS('https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/katex.min.css')
-    if (true) {
-      await btf.getScript('https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/contrib/copy-tex.min.js')
-    }
-  }
+		</div>
 
-  showKatex()
-})()</script><script>(() => {
-  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
-  const option = null
+		
+		<div class="post-copyright-info w-full my-8 px-2 sm:px-6 md:px-8">
+			<div class="article-copyright-info-container">
+    <ul>
+        <li><strong>Title:</strong> Agentic AI 学习笔记：从工作流设计到评估优化</li>
+        <li><strong>Author:</strong> KADG</li>
+        <li><strong>Created at
+                :</strong> 2026-10-01 00:00:00</li>
+        
+            <li>
+                <strong>Updated at
+                    :</strong> 2026-10-01 00:00:00
+            </li>
+        
+        <li>
+            <strong>Link:</strong> https://kadg735.cc/2026/10/01/agentic-ai-notes/
+        </li>
+        <li>
+            <strong>
+                License:
+            </strong>
+            
 
-  const getGiscusTheme = theme => theme === 'dark' ? 'noborder_dark' : 'light'
+            
+                This work is licensed under <a class="license" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0">CC BY-NC-SA 4.0</a>.
+            
+        </li>
+    </ul>
+</div>
 
-  const createScriptElement = config => {
-    const ele = document.createElement('script')
-    Object.entries(config).forEach(([key, value]) => {
-      ele.setAttribute(key, value)
-    })
-    return ele
-  }
+		</div>
+		
 
-  const loadGiscus = (el = document, key) => {
-    const mappingConfig = isShuoshuo
-      ? { 'data-mapping': 'specific', 'data-term': key }
-      : { 'data-mapping': (option && option['data-mapping']) || 'pathname' }
+		
+		<ul class="post-tags-box text-lg mt-1.5 flex-wrap justify-center flex md:hidden">
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/Agentic-AI/">#Agentic AI</a>&nbsp;
+			</li>
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B/">#大语言模型</a>&nbsp;
+			</li>
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/%E6%99%BA%E8%83%BD%E4%BD%93/">#智能体</a>&nbsp;
+			</li>
+			
+		</ul>
+		
 
-    const giscusConfig = {
-      src: 'https://giscus.app/client.js',
-      'data-repo': 'KADG777/KADG777.github.io',
-      'data-repo-id': 'R_kgDOQg_-BA',
-      'data-category-id': 'DIC_kwDOQg_-BM4CzVk4',
-      'data-theme': getGiscusTheme(document.documentElement.getAttribute('data-theme')),
-      'data-reactions-enabled': '1',
-      crossorigin: 'anonymous',
-      async: true,
-      ...option,
-      ...mappingConfig
-    }
+		
 
-    const scriptElement = createScriptElement(giscusConfig)
+		
+		<div class="article-nav my-8 flex justify-between items-center px-2 sm:px-6 md:px-8">
+			
+			
+			<div class="article-next border-border-color shadow-redefine-flat shadow-shadow-color-2 rounded-medium px-4 py-2 hover:shadow-redefine-flat-hover hover:shadow-shadow-color-2">
+				<a class="next" rel="next" href="/2026/07/21/Kaggle%E5%85%A5%E9%97%A8%E4%B8%8E%E9%9A%8F%E6%9C%BA%E6%A3%AE%E6%9E%97%E5%92%8C%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81/">
+					<span class="title flex justify-center items-center">
+						<span class="post-nav-title-item truncate max-w-48">Kaggle入门与随机森林和交叉验证</span>
+						<span class="post-nav-item">Next posts</span>
+					</span>
+					<span class="right arrow-icon flex justify-center items-center">
+						<i class="fa-solid fa-chevron-right"></i>
+					</span>
+				</a>
+			</div>
+			
+		</div>
+		
 
-    el.querySelector('#giscus-wrap').appendChild(scriptElement)
 
-    if (isShuoshuo) {
-      window.shuoshuoComment.destroyGiscus = () => {
-        if (el.children.length) {
-          el.innerHTML = ''
-          el.classList.add('no-comment')
-        }
-      }
-    }
-  }
+		
+		<div class="comment-container px-2 sm:px-6 md:px-8 pb-8">
+			<div class="comments-container mt-10 w-full ">
+    <div id="comment-anchor" class="w-full h-2.5"></div>
+    <div class="comment-area-title w-full my-1.5 md:my-2.5 text-xl md:text-3xl font-bold">
+        Comments
+    </div>
+    
 
-  const changeGiscusTheme = theme => {
-    const iframe = document.querySelector('#giscus-wrap iframe')
-    if (iframe) {
-      const message = {
-        giscus: {
-          setConfig: {
-            theme: getGiscusTheme(theme)
-          }
-        }
-      }
-      iframe.contentWindow.postMessage(message, 'https://giscus.app')
-    }
-  }
+        
+            
+    <div id="giscus-container"></div>
+    <script false defer>
+        (function() {
+            const containerId = "giscus-container";
+            const mapping = "pathname";
+            const lang = "en";
+            const inputPosition = "bottom";
+            const reactionsEnabled = "1" === "1";
+            const emitMetadata = "0" === "1";
+            const strict = "0" === "1";
+            const loading = "lazy";
 
-  btf.addGlobalFn('themeChange', changeGiscusTheme, 'giscus')
+            const getTerm = () => {
+                if (mapping === "pathname") return location.pathname;
+                if (mapping === "url") return location.href;
+                if (mapping === "title") return document.title;
+                if (mapping === "og:title") {
+                    const ogTitle = document.querySelector("meta[property='og:title']");
+                    return ogTitle?.content || document.title;
+                }
+                return "";
+            };
 
-  if (isShuoshuo) {
-    'Giscus' === 'Giscus'
-      ? window.shuoshuoComment = { loadComment: loadGiscus }
-      : window.loadOtherComment = loadGiscus
-    return
-  }
+            const sendUpdate = () => {
+                const iframe = document.querySelector("iframe.giscus-frame");
+                if (!iframe) {
+                    return;
+                }
 
-  if ('Giscus' === 'Giscus' || !false) {
-    if (false) btf.loadComment(document.getElementById('giscus-wrap'), loadGiscus)
-    else loadGiscus()
-  } else {
-    window.loadOtherComment = loadGiscus
-  }
-})()</script></div><script src="/js/mouse_trail.js"></script><script src="/js/planet_slider.js"></script><script src="/js/birthday_popup.js"></script><meting-js server="netease" type="playlist" id="814033840" fixed="true" autoplay="false"></meting-js><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/metingjs/dist/Meting.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
+                const setConfig = {
+                    theme: "preferred_color_scheme",
+                    lang,
+                    inputPosition,
+                    reactionsEnabled,
+                    emitMetadata,
+                    strict,
+                };
+
+                if (mapping !== "number") {
+                    const term = getTerm();
+                    if (term) {
+                        setConfig.term = term;
+                    }
+                }
+
+                iframe.contentWindow.postMessage(
+                    { giscus: { setConfig } },
+                    "https://giscus.app",
+                );
+            };
+
+            const loadGiscus = () => {
+                const container = document.getElementById(containerId);
+                if (!container) {
+                    return;
+                }
+
+                const iframe = container.querySelector("iframe.giscus-frame");
+                if (iframe) {
+                    sendUpdate();
+                    return;
+                }
+
+                if (container.dataset.giscusInit === "true") {
+                    return;
+                }
+
+                const giscusConfig = {
+                    src: "https://giscus.app/client.js",
+                    "data-repo": "KADG777/KADG777.github.io",
+                    "data-repo-id": "R_kgDOQg_-BA",
+                    "data-category": "",
+                    "data-category-id": "DIC_kwDOQg_-BM4CzVk4",
+                    "data-mapping": mapping,
+                    "data-strict": "0",
+                    "data-reactions-enabled": "1",
+                    "data-emit-metadata": "0",
+                    "data-theme": "preferred_color_scheme",
+                    "data-lang": lang,
+                    "data-input-position": inputPosition,
+                    "data-loading": loading,
+                    crossorigin: "anonymous",
+                    async: true,
+                };
+
+                const giscusScript = document.createElement("script");
+                for (const key in giscusConfig) {
+                    giscusScript.setAttribute(key, giscusConfig[key]);
+                }
+                container.appendChild(giscusScript);
+                container.dataset.giscusInit = "true";
+            };
+
+            const runGiscus = () => {
+                const container = document.getElementById(containerId);
+                if (!container) {
+                    return;
+                }
+
+                if (container.querySelector("iframe.giscus-frame")) {
+                    sendUpdate();
+                    return;
+                }
+
+                loadGiscus();
+            };
+
+            runGiscus();
+        })();
+    </script>
+
+
+        
+    
+</div>
+
+		</div>
+		
+	</div>
+
+	
+	<div class="toc-content-container">
+		<div class="post-toc-wrap">
+	<div class="post-toc">
+		<div class="toc-title">On this page</div>
+		<div class="page-title">Agentic AI 学习笔记：从工作流设计到评估优化</div>
+		<ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E7%90%86%E8%A7%A3-Agentic-AI"><span class="nav-text">一、理解 Agentic AI</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-1-%E4%BB%8E%E5%8D%95%E6%AC%A1%E7%94%9F%E6%88%90%E5%88%B0%E5%A4%9A%E6%AD%A5%E5%B7%A5%E4%BD%9C%E6%B5%81"><span class="nav-text">1.1 从单次生成到多步工作流</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-2-%E8%87%AA%E4%B8%BB%E6%80%A7%E6%98%AF%E4%B8%80%E4%B8%AA%E8%BF%9E%E7%BB%AD%E7%A8%8B%E5%BA%A6"><span class="nav-text">1.2 自主性是一个连续程度</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-3-%E4%BB%B7%E5%80%BC%E4%B8%8E%E9%80%82%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="nav-text">1.3 价值与适用场景</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-4-%E5%9B%9B%E7%A7%8D%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F%E5%88%86%E5%88%AB%E8%A7%A3%E5%86%B3%E4%BB%80%E4%B9%88%E9%97%AE%E9%A2%98"><span class="nav-text">1.4 四种设计模式分别解决什么问题</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#1-5-%E5%A6%82%E4%BD%95%E5%88%A4%E6%96%AD%E5%B7%A5%E4%BD%9C%E6%B5%81%E6%98%AF%E5%90%A6%E7%9C%9F%E7%9A%84%E5%B8%A6%E6%9D%A5%E6%94%B6%E7%9B%8A"><span class="nav-text">1.5 如何判断工作流是否真的带来收益</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81%E6%8A%8A%E4%BB%BB%E5%8A%A1%E6%8B%86%E6%88%90%E5%8F%AF%E6%89%A7%E8%A1%8C%E7%9A%84%E5%B7%A5%E4%BD%9C%E6%B5%81"><span class="nav-text">二、把任务拆成可执行的工作流</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-%E4%BB%8E%E4%BA%BA%E7%B1%BB%E7%9A%84%E5%81%9A%E6%B3%95%E5%87%BA%E5%8F%91"><span class="nav-text">2.1 从人类的做法出发</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-%E4%B8%80%E4%B8%AA%E5%AE%8C%E6%95%B4%E4%BE%8B%E5%AD%90%EF%BC%9A%E5%9B%9E%E5%A4%8D%E5%8F%91%E9%94%99%E8%B4%A7%E7%9A%84%E5%AE%A2%E6%88%B7%E9%82%AE%E4%BB%B6"><span class="nav-text">2.2 一个完整例子：回复发错货的客户邮件</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-%E4%B8%BA%E6%AF%8F%E4%B8%80%E6%AD%A5%E5%AE%9A%E4%B9%89%E6%8E%A5%E5%8F%A3"><span class="nav-text">2.3 为每一步定义接口</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-4-%E9%80%90%E6%AD%A5%E7%BB%86%E5%8C%96%E7%A0%94%E7%A9%B6%E6%8A%A5%E5%91%8A%E5%B7%A5%E4%BD%9C%E6%B5%81"><span class="nav-text">2.4 逐步细化研究报告工作流</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-5-%E5%8F%91%E7%A5%A8%E5%A4%84%E7%90%86%E7%9A%84%E5%AE%8C%E6%95%B4%E9%93%BE%E8%B7%AF"><span class="nav-text">2.5 发票处理的完整链路</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-6-%E7%94%A8%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA%E7%BA%A6%E5%AE%9A%E5%87%8F%E5%B0%91%E9%94%99%E8%AF%AF%E4%BC%A0%E6%92%AD"><span class="nav-text">2.6 用输入输出约定减少错误传播</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81%E5%8F%8D%E6%80%9D%E6%A8%A1%E5%BC%8F%EF%BC%9A%E7%94%9F%E6%88%90%E4%B9%8B%E5%90%8E%E6%A3%80%E6%9F%A5%E5%B9%B6%E4%BF%AE%E8%AE%A2"><span class="nav-text">三、反思模式：生成之后检查并修订</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-%E5%8F%8D%E6%80%9D%E7%9A%84%E5%9F%BA%E6%9C%AC%E7%BB%93%E6%9E%84"><span class="nav-text">3.1 反思的基本结构</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-%E5%86%99%E6%B8%85%E6%A5%9A%E6%A3%80%E6%9F%A5%E5%8A%A8%E4%BD%9C%E5%92%8C%E6%A0%87%E5%87%86"><span class="nav-text">3.2 写清楚检查动作和标准</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-%E4%BD%BF%E7%94%A8%E5%A4%96%E9%83%A8%E5%8F%8D%E9%A6%88"><span class="nav-text">3.3 使用外部反馈</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-4-%E5%A4%9A%E6%A8%A1%E6%80%81%E5%8F%8D%E6%80%9D%EF%BC%9A%E6%A3%80%E6%9F%A5%E5%AE%9E%E9%99%85%E7%94%9F%E6%88%90%E7%9A%84%E5%9B%BE%E8%A1%A8"><span class="nav-text">3.4 多模态反思：检查实际生成的图表</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-5-%E6%A3%80%E6%9F%A5%E4%B8%8E%E4%BF%AE%E8%AE%A2%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8F%AF%E4%BB%A5%E5%88%86%E6%88%90%E4%B8%A4%E6%AC%A1%E8%B0%83%E7%94%A8"><span class="nav-text">3.5 检查与修订为什么可以分成两次调用</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-6-%E4%B8%80%E4%B8%AA%E5%85%B7%E4%BD%93%E7%9A%84%E9%82%AE%E4%BB%B6%E5%8F%8D%E6%80%9D%E4%BE%8B%E5%AD%90"><span class="nav-text">3.6 一个具体的邮件反思例子</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-7-%E5%8F%8D%E6%80%9D%E5%BE%AA%E7%8E%AF%E7%9A%84%E5%81%9C%E6%AD%A2%E6%9D%A1%E4%BB%B6"><span class="nav-text">3.7 反思循环的停止条件</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E5%B7%A5%E5%85%B7%E4%BD%BF%E7%94%A8%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%AF%B7%E6%B1%82%EF%BC%8C%E7%A8%8B%E5%BA%8F%E6%89%A7%E8%A1%8C"><span class="nav-text">四、工具使用：模型请求，程序执行</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8%E7%9A%84%E9%97%AD%E7%8E%AF"><span class="nav-text">4.1 工具调用的闭环</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E5%AE%9A%E4%B9%89%E4%B8%80%E4%B8%AA%E6%97%B6%E9%97%B4%E5%B7%A5%E5%85%B7"><span class="nav-text">4.2 定义一个时间工具</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-%E4%BB%8E%E8%AF%B7%E6%B1%82%E5%88%B0%E5%AE%9E%E9%99%85%E6%89%A7%E8%A1%8C"><span class="nav-text">4.3 从请求到实际执行</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-4-%E4%BB%A3%E7%A0%81%E6%89%A7%E8%A1%8C%E4%B9%9F%E6%98%AF%E4%B8%80%E7%A7%8D%E5%B7%A5%E5%85%B7"><span class="nav-text">4.4 代码执行也是一种工具</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-5-%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F%E5%A6%82%E4%BD%95%E7%BB%84%E7%BB%87%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8%E5%BE%AA%E7%8E%AF"><span class="nav-text">4.5 应用程序如何组织工具调用循环</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-6-%E5%B7%A5%E5%85%B7%E6%8E%A5%E5%8F%A3%E8%AE%BE%E8%AE%A1%E5%92%8C%E5%A4%B1%E8%B4%A5%E5%A4%84%E7%90%86"><span class="nav-text">4.6 工具接口设计和失败处理</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-7-%E5%9B%BA%E5%AE%9A%E5%B7%A5%E5%85%B7%E4%B8%8E%E4%BB%A3%E7%A0%81%E6%89%A7%E8%A1%8C%E5%A6%82%E4%BD%95%E9%80%89%E6%8B%A9"><span class="nav-text">4.7 固定工具与代码执行如何选择</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-8-%E7%94%A8-aisuite-%E7%AE%80%E5%8C%96%E5%B7%A5%E5%85%B7%E5%B0%81%E8%A3%85"><span class="nav-text">4.8 用 aisuite 简化工具封装</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81MCP%EF%BC%9A%E6%A0%87%E5%87%86%E5%8C%96%E8%BF%9E%E6%8E%A5%E5%B7%A5%E5%85%B7%E5%92%8C%E6%95%B0%E6%8D%AE"><span class="nav-text">五、MCP：标准化连接工具和数据</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-MCP-%E8%A7%A3%E5%86%B3%E4%BB%80%E4%B9%88%E9%97%AE%E9%A2%98"><span class="nav-text">5.1 MCP 解决什么问题</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-%E4%B8%89%E4%B8%AA%E5%8F%82%E4%B8%8E%E6%96%B9%E4%B8%8E%E4%B8%89%E7%B1%BB%E6%9C%8D%E5%8A%A1%E8%83%BD%E5%8A%9B"><span class="nav-text">5.2 三个参与方与三类服务能力</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-%E4%B8%80%E6%AC%A1-MCP-%E5%B7%A5%E5%85%B7%E4%BD%BF%E7%94%A8%E7%9A%84%E9%80%BB%E8%BE%91%E8%BF%87%E7%A8%8B"><span class="nav-text">5.3 一次 MCP 工具使用的逻辑过程</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-4-%E6%A0%87%E5%87%86%E5%8D%8F%E8%AE%AE%E4%B8%8E%E4%B8%9A%E5%8A%A1%E5%AE%9E%E7%8E%B0%E5%90%84%E8%87%AA%E8%B4%9F%E8%B4%A3%E4%BB%80%E4%B9%88"><span class="nav-text">5.4 标准协议与业务实现各自负责什么</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AD%E3%80%81%E5%BB%BA%E7%AB%8B%E8%AF%84%E4%BC%B0%EF%BC%8C%E8%AE%A9%E6%94%B9%E8%BF%9B%E5%8F%AF%E4%BB%A5%E9%AA%8C%E8%AF%81"><span class="nav-text">六、建立评估，让改进可以验证</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#6-1-%E4%BB%8E%E4%B8%80%E4%B8%AA%E5%B0%8F%E5%9E%8B%E6%B5%8B%E8%AF%95%E9%9B%86%E5%BC%80%E5%A7%8B"><span class="nav-text">6.1 从一个小型测试集开始</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-2-%E4%B8%A4%E4%B8%AA%E7%BB%B4%E5%BA%A6%E9%80%89%E6%8B%A9%E8%AF%84%E4%BC%B0%E6%96%B9%E6%B3%95"><span class="nav-text">6.2 两个维度选择评估方法</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-3-%E7%94%A8-Rubric-%E7%BA%A6%E6%9D%9F-LLM-%E8%A3%81%E5%88%A4"><span class="nav-text">6.3 用 Rubric 约束 LLM 裁判</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-4-%E5%90%8C%E6%97%B6%E4%BF%9D%E7%95%99%E7%AB%AF%E5%88%B0%E7%AB%AF%E5%92%8C%E7%BB%84%E4%BB%B6%E7%BA%A7%E8%AF%84%E4%BC%B0"><span class="nav-text">6.4 同时保留端到端和组件级评估</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-5-%E8%AF%84%E4%BC%B0%E5%8F%8D%E6%80%9D%E7%9A%84%E5%AE%9E%E9%99%85%E6%94%B6%E7%9B%8A"><span class="nav-text">6.5 评估反思的实际收益</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-6-%E4%B8%BA%E7%A0%94%E7%A9%B6%E6%8A%A5%E5%91%8A%E5%BB%BA%E7%AB%8B%E5%8F%AF%E6%89%A7%E8%A1%8C%E7%9A%84%E8%AF%84%E5%88%86%E8%A7%84%E5%88%99"><span class="nav-text">6.6 为研究报告建立可执行的评分规则</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-7-%E6%80%8E%E6%A0%B7%E9%80%89%E6%8B%A9%E5%92%8C%E7%BB%B4%E6%8A%A4%E6%B5%8B%E8%AF%95%E6%A0%B7%E4%BE%8B"><span class="nav-text">6.7 怎样选择和维护测试样例</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-8-%E4%B8%8D%E5%90%8C%E6%8C%87%E6%A0%87%E6%B5%8B%E9%87%8F%E7%9A%84%E6%98%AF%E4%B8%8D%E5%90%8C%E7%9B%AE%E6%A0%87"><span class="nav-text">6.8 不同指标测量的是不同目标</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-9-%E8%AF%84%E4%BC%B0%E7%B3%BB%E7%BB%9F%E6%9C%AC%E8%BA%AB%E4%B9%9F%E9%9C%80%E8%A6%81%E6%A3%80%E6%9F%A5"><span class="nav-text">6.9 评估系统本身也需要检查</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%83%E3%80%81%E9%94%99%E8%AF%AF%E5%88%86%E6%9E%90%EF%BC%9A%E6%89%BE%E5%88%B0%E6%9C%80%E5%80%BC%E5%BE%97%E6%94%B9%E8%BF%9B%E7%9A%84%E6%AD%A5%E9%AA%A4"><span class="nav-text">七、错误分析：找到最值得改进的步骤</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#7-1-%E6%9F%A5%E7%9C%8B-Trace-%E5%92%8C%E4%B8%AD%E9%97%B4%E7%BB%93%E6%9E%9C"><span class="nav-text">7.1 查看 Trace 和中间结果</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-2-%E5%AF%B9%E5%A4%B1%E8%B4%A5%E6%A1%88%E4%BE%8B%E5%88%86%E7%B1%BB%E5%B9%B6%E7%BB%9F%E8%AE%A1"><span class="nav-text">7.2 对失败案例分类并统计</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-3-%E7%94%A8%E7%BB%84%E4%BB%B6%E6%8C%87%E6%A0%87%E5%BF%AB%E9%80%9F%E8%B0%83%E4%BC%98"><span class="nav-text">7.3 用组件指标快速调优</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-4-%E4%B8%80%E4%B8%AA%E5%8F%91%E7%A5%A8%E9%94%99%E8%AF%AF%E7%9A%84%E9%80%90%E6%AD%A5%E5%AE%9A%E4%BD%8D%E4%BE%8B%E5%AD%90"><span class="nav-text">7.4 一个发票错误的逐步定位例子</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-5-%E7%94%A8%E6%AD%A3%E7%A1%AE%E7%9A%84%E4%B8%8A%E6%B8%B8%E7%BB%93%E6%9E%9C%E9%9A%94%E7%A6%BB%E9%97%AE%E9%A2%98"><span class="nav-text">7.5 用正确的上游结果隔离问题</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-6-%E4%BC%98%E5%85%88%E7%BA%A7%E4%B8%8D%E5%8F%AA%E7%9C%8B%E9%94%99%E8%AF%AF%E6%AC%A1%E6%95%B0"><span class="nav-text">7.6 优先级不只看错误次数</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%AB%E3%80%81%E6%8C%89%E8%AF%81%E6%8D%AE%E4%BC%98%E5%8C%96%E8%B4%A8%E9%87%8F%E3%80%81%E5%BB%B6%E8%BF%9F%E5%92%8C%E6%88%90%E6%9C%AC"><span class="nav-text">八、按证据优化质量、延迟和成本</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#8-1-%E6%A0%B9%E6%8D%AE%E5%87%BA%E9%94%99%E7%BB%84%E4%BB%B6%E9%80%89%E6%8B%A9%E6%96%B9%E6%B3%95"><span class="nav-text">8.1 根据出错组件选择方法</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-2-%E5%85%88%E8%AE%A1%E6%97%B6%EF%BC%8C%E5%86%8D%E4%BC%98%E5%8C%96%E5%BB%B6%E8%BF%9F"><span class="nav-text">8.2 先计时，再优化延迟</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-3-%E6%89%BE%E5%88%B0%E6%88%90%E6%9C%AC%E6%9C%80%E9%AB%98%E7%9A%84%E6%AD%A5%E9%AA%A4"><span class="nav-text">8.3 找到成本最高的步骤</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-4-%E6%8F%90%E7%A4%BA%E3%80%81%E4%B8%8A%E4%B8%8B%E6%96%87%E5%92%8C%E6%A8%A1%E5%9E%8B%E5%88%86%E5%88%AB%E6%80%8E%E6%A0%B7%E6%94%B9%E8%BF%9B"><span class="nav-text">8.4 提示、上下文和模型分别怎样改进</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-5-%E4%BC%98%E5%8C%96%E4%B8%8A%E4%B8%8B%E6%96%87%E4%B8%8E%E9%87%8D%E5%A4%8D%E5%B7%A5%E4%BD%9C"><span class="nav-text">8.5 优化上下文与重复工作</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-6-%E4%BB%8E%E5%8E%9F%E5%9E%8B%E5%88%B0%E6%88%90%E7%86%9F%E7%B3%BB%E7%BB%9F%E7%9A%84%E5%88%86%E6%9E%90%E6%96%B9%E5%BC%8F"><span class="nav-text">8.6 从原型到成熟系统的分析方式</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B9%9D%E3%80%81%E8%A7%84%E5%88%92%E6%A8%A1%E5%BC%8F%EF%BC%9A%E5%8A%A8%E6%80%81%E5%86%B3%E5%AE%9A%E8%A1%8C%E5%8A%A8%E9%A1%BA%E5%BA%8F"><span class="nav-text">九、规划模式：动态决定行动顺序</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#9-1-%E8%AE%A9%E6%A8%A1%E5%9E%8B%E7%94%9F%E6%88%90%E8%AE%A1%E5%88%92%EF%BC%8C%E5%86%8D%E9%80%90%E6%AD%A5%E6%89%A7%E8%A1%8C"><span class="nav-text">9.1 让模型生成计划，再逐步执行</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-2-%E7%94%A8%E4%BB%A3%E7%A0%81%E8%A1%A8%E8%BE%BE%E5%A4%8D%E6%9D%82%E8%AE%A1%E5%88%92"><span class="nav-text">9.2 用代码表达复杂计划</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-3-%E9%A2%84%E5%85%88%E8%A7%84%E5%88%92%E4%B8%8E%E8%BE%B9%E6%89%A7%E8%A1%8C%E8%BE%B9%E8%A7%84%E5%88%92"><span class="nav-text">9.3 预先规划与边执行边规划</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-4-%E8%AE%A1%E5%88%92%E6%89%A7%E8%A1%8C%E9%9C%80%E8%A6%81%E4%BF%9D%E5%AD%98%E5%93%AA%E4%BA%9B%E7%8A%B6%E6%80%81"><span class="nav-text">9.4 计划执行需要保存哪些状态</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-5-%E5%B0%86%E8%AE%A1%E5%88%92%E6%A0%A1%E9%AA%8C%E6%8B%86%E6%88%90%E4%B8%89%E5%B1%82"><span class="nav-text">9.5 将计划校验拆成三层</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-6-%E5%A4%B1%E8%B4%A5%E6%81%A2%E5%A4%8D%E4%B8%8E%E5%AE%8C%E6%88%90%E6%A0%87%E5%87%86"><span class="nav-text">9.6 失败恢复与完成标准</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8D%81%E3%80%81%E5%A4%9A%E6%99%BA%E8%83%BD%E4%BD%93%E5%8D%8F%E4%BD%9C%EF%BC%9A%E5%9B%B4%E7%BB%95%E8%81%8C%E8%B4%A3%E5%88%86%E5%B7%A5"><span class="nav-text">十、多智能体协作：围绕职责分工</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#10-1-%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E6%8B%86%E6%88%90%E5%A4%9A%E4%B8%AA%E6%99%BA%E8%83%BD%E4%BD%93"><span class="nav-text">10.1 什么时候拆成多个智能体</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#10-2-%E5%9B%9B%E7%A7%8D%E5%B8%B8%E8%A7%81%E9%80%9A%E4%BF%A1%E7%BB%93%E6%9E%84"><span class="nav-text">10.2 四种常见通信结构</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#10-3-%E8%AE%BE%E8%AE%A1%E5%A5%BD%E4%BA%A4%E6%8E%A5%E5%86%85%E5%AE%B9"><span class="nav-text">10.3 设计好交接内容</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#10-4-%E5%B0%86%E8%A7%92%E8%89%B2%E8%90%BD%E5%88%B0%E4%BB%BB%E5%8A%A1%E5%92%8C%E5%B7%A5%E5%85%B7%E4%B8%8A"><span class="nav-text">10.4 将角色落到任务和工具上</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#10-5-%E7%94%A8%E7%BB%93%E6%9E%84%E5%8C%96%E7%BB%93%E6%9E%9C%E4%BA%A4%E6%8E%A5%E8%AF%81%E6%8D%AE"><span class="nav-text">10.5 用结构化结果交接证据</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#10-6-%E5%B9%B6%E8%A1%8C%E5%88%86%E5%B7%A5%E4%B8%8E%E9%A1%BA%E5%BA%8F%E4%BE%9D%E8%B5%96"><span class="nav-text">10.6 并行分工与顺序依赖</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#10-7-%E5%B8%B8%E8%A7%81%E5%8D%8F%E4%BD%9C%E5%A4%B1%E8%B4%A5%E5%8F%8A%E5%A4%84%E7%90%86%E6%96%B9%E5%BC%8F"><span class="nav-text">10.7 常见协作失败及处理方式</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8D%81%E4%B8%80%E3%80%81%E6%8A%8A%E7%9F%A5%E8%AF%86%E8%BF%9E%E6%88%90%E4%B8%80%E4%B8%AA%E5%BC%80%E5%8F%91%E9%97%AD%E7%8E%AF"><span class="nav-text">十一、把知识连成一个开发闭环</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#11-1-%E8%B4%AF%E7%A9%BF%E5%BC%80%E5%8F%91%E8%BF%87%E7%A8%8B%E7%9A%84%E5%9B%9B%E7%B1%BB%E8%AE%B0%E5%BD%95"><span class="nav-text">11.1 贯穿开发过程的四类记录</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#11-2-%E4%B8%80%E4%B8%AA%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%E5%AE%9E%E8%B7%B5%E6%A3%80%E6%9F%A5%E6%B8%85%E5%8D%95"><span class="nav-text">11.2 一个可复用的实践检查清单</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%B5%84%E6%96%99%E6%9D%A5%E6%BA%90%E4%B8%8E%E7%BD%B2%E5%90%8D"><span class="nav-text">资料来源与署名</span></a></li></ol>
+
+	</div>
+</div>
+	</div>
+	
+</div>
+
+			</div>
+
+			
+		</div>
+
+		<div class="main-content-footer">
+			<footer class="footer mt-5 py-5 h-auto text-base text-third-text-color relative border-t-2 border-t-border-color">
+    <div class="info-container py-3 text-center">
+        
+        <div class="text-center">
+            &copy;
+            
+              <span>2025</span>
+              -
+            
+            2026&nbsp;&nbsp;<i class="fa-solid fa-heart fa-beat" style="--fa-animation-duration: 0.5s; color: #f54545"></i>&nbsp;&nbsp;<a href="/">KADG</a>
+            
+                
+                <p class="post-count space-x-0.5">
+                    <span>
+                        20 posts in total
+                    </span>
+                    
+                </p>
+            
+        </div>
+        
+        <div class="relative text-center lg:absolute lg:left-[20px] lg:top-1/2 lg:-translate-y-1/2 lg:text-left">
+            <span class="lg:block text-sm">POWERED BY <?xml version="1.0" encoding="utf-8"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg class="relative top-[2px] inline-block align-baseline" version="1.1" id="圖層_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="1rem" height="1rem" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve"><path fill="#0E83CD" d="M256.4,25.8l-200,115.5L56,371.5l199.6,114.7l200-115.5l0.4-230.2L256.4,25.8z M349,354.6l-18.4,10.7l-18.6-11V275H200v79.6l-18.4,10.7l-18.6-11v-197l18.5-10.6l18.5,10.8V237h112v-79.6l18.5-10.6l18.5,10.8V354.6z"/></svg><a target="_blank" class="text-base" href="https://hexo.io">Hexo</a></span>
+            <span class="text-sm lg:block">THEME&nbsp;<a class="text-base" target="_blank" href="https://github.com/EvanNotFound/hexo-theme-redefine">Redefine v2.9.0</a></span>
+        </div>
+        
+        
+        
+        
+            
+                
+        
+                
+        
+                
+
+                    
+                        <script defer src="/js/birthday_popup.js"></script>
+                
+        
+                
+
+                    
+                        <script defer src="/js/playlist.js"></script>
+                
+        
+                
+
+                    
+                        <meting-js server="netease" type="playlist" id="814033840" fixed="true" preload="none" autoplay="false"></meting-js>
+                
+        
+        
+    </div>  
+</footer>
+		</div>
+	</div>
+
+	
+	<div class="post-tools">
+		<div class="post-tools-container">
+	<ul class="article-tools-list">
+		<!-- TOC aside toggle -->
+		
+		<li class="right-bottom-tools page-aside-toggle">
+			<i class="fa-regular fa-outdent"></i>
+		</li>
+		
+
+		<!-- go comment -->
+		
+		<li class="go-comment">
+			<i class="fa-regular fa-comments"></i>
+		</li>
+		
+	</ul>
+</div>
+	</div>
+	
+
+	<div class="right-side-tools-container">
+		<div class="side-tools-container">
+	<ul class="hidden-tools-list">
+		<li class="right-bottom-tools tool-font-adjust-plus flex justify-center items-center">
+			<i class="fa-regular fa-magnifying-glass-plus"></i>
+		</li>
+
+		<li class="right-bottom-tools tool-font-adjust-minus flex justify-center items-center">
+			<i class="fa-regular fa-magnifying-glass-minus"></i>
+		</li>
+
+		<li class="right-bottom-tools tool-dark-light-toggle flex justify-center items-center">
+			<i class="fa-regular fa-moon"></i>
+		</li>
+
+		<!-- rss -->
+		
+		<li class="right-bottom-tools rss flex justify-center items-center">
+			<a class="flex justify-center items-center" href="/atom.xml" target="_blank">
+				<i class="fa-regular fa-rss"></i>
+			</a>
+		</li>
+		
+
+		
+
+		<li class="right-bottom-tools tool-scroll-to-bottom flex justify-center items-center">
+			<i class="fa-regular fa-arrow-down"></i>
+		</li>
+	</ul>
+
+	<ul class="visible-tools-list">
+		<li class="right-bottom-tools toggle-tools-list flex justify-center items-center">
+			<i class="fa-regular fa-cog fa-spin"></i>
+		</li>
+		
+		<li class="right-bottom-tools tool-scroll-to-top flex justify-center items-center">
+			<i class="arrow-up fas fa-arrow-up"></i>
+			<span class="percent"></span>
+		</li>
+		
+		
+	</ul>
+</div>
+	</div>
+
+	<div class="image-viewer-container" role="dialog" aria-modal="true" aria-label="Image viewer">
+	<button class="image-viewer-close" type="button" aria-label="Close">
+		<i class="fa-solid fa-xmark"></i>
+	</button>
+	<button class="image-viewer-prev" type="button" aria-label="Prev">
+		<i class="fa-solid fa-chevron-left"></i>
+	</button>
+	<div class="image-viewer-frame">
+		<img src="" alt="">
+	</div>
+	<div class="image-viewer-exif-panel hidden absolute left-1/2 bottom-20 -translate-x-1/2 w-[min(92vw,420px)] max-h-[60vh] overflow-hidden rounded-2xl bg-background-color-transparent-80 p-4 text-left shadow-redefine-flat backdrop-blur-md" role="dialog" aria-label="EXIF" aria-hidden="true">
+		<div class="flex items-center justify-between mb-3">
+			<span class="text-sm font-semibold text-first-text-color">EXIF</span>
+			<button class="image-viewer-exif-close flex h-8 w-8 items-center justify-center rounded-full bg-background-color-transparent-80 text-first-text-color transition hover:bg-background-color-transparent-40" type="button" aria-label="Close">
+				<i class="fa-solid fa-xmark text-[0.65rem]"></i>
+			</button>
+		</div>
+		<div class="image-viewer-exif-cards grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[50vh] overflow-y-auto pr-1 scrollbar-hide"></div>
+		<template class="image-viewer-exif-card-template">
+			<div class="rounded-lg bg-background-color-transparent-40 px-3 py-2">
+				<div class="image-viewer-exif-card-header flex items-center gap-2 mb-1">
+					<i class="image-viewer-exif-card-icon fa-solid fa-circle-info text-xs text-third-text-color"></i>
+					<div class="image-viewer-exif-card-title text-xs font-semibold text-first-text-color"></div>
+				</div>
+				<div class="image-viewer-exif-card-items flex flex-col gap-1"></div>
+			</div>
+		</template>
+	</div>
+	<button class="image-viewer-exif-toggle flex items-center gap-2 hidden absolute left-1/2 bottom-6 -translate-x-1/2 rounded-full border border-border-color bg-background-color-transparent-80 px-4 py-2 text-first-text-color backdrop-blur-md transition hover:bg-background-color-transparent-40" type="button" aria-label="EXIF" aria-expanded="false">
+		<i class="fa-solid fa-circle-info text-xs"></i>
+		<span class="text-xs font-semibold uppercase tracking-wider">EXIF</span>
+	</button>
+	<button class="image-viewer-next" type="button" aria-label="Next">
+		<i class="fa-solid fa-chevron-right"></i>
+	</button>
+</div>
+
+
+	
+	<div class="search-pop-overlay">
+	<div class="popup search-popup">
+		<div class="search-header">
+			<span class="search-input-field-pre">
+				<i class="fa-solid fa-keyboard"></i>
+			</span>
+			<div class="search-input-container">
+				<input autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Search..." spellcheck="false" type="search" class="search-input">
+			</div>
+			<span class="popup-btn-close">
+				<i class="fa-solid fa-times"></i>
+			</span>
+		</div>
+		<div id="search-result">
+			<div id="no-result">
+				<i class="fa-solid fa-spinner fa-spin-pulse fa-5x fa-fw"></i>
+			</div>
+		</div>
+	</div>
+</div>
+	
+
+</main>
+
+
+
+	
+<script src="/js/build/main.js" type="module"></script>
+
+
+
+
+
+
+
+
+  
+<script src="/js/build/libs/Typed.min.js"></script>
+
+
+
+
+
+
+
+
+
+
+<script src="/js/build/libs/moment-with-locales.min.js" data-swup-reload-script=""></script>
+
+
+
+	
+</body>
+
+</html>

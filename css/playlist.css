@@ -1,0 +1,4 @@
+/* APlayer shows the play button while paused. Preserve its own lyrics toggle. */
+meting-js .aplayer:has(.aplayer-button.aplayer-play) .aplayer-lrc {
+  display: none;
+}

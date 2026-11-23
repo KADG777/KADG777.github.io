@@ -72,7 +72,7 @@
     popup.innerHTML =
       '<div class="bbp-backdrop" data-bbp-close></div>' +
       '<section class="bbp-panel" tabindex="-1">' +
-        '<button class="bbp-close" type="button" aria-label="关闭弹窗" data-bbp-close>&times;</button>' +
+        '<button class="bbp-close" type="button" aria-label="Close birthday message" data-bbp-close>&times;</button>' +
         '<header class="bbp-header">' +
           '<div class="bbp-robot" aria-hidden="true">' +
             '<span class="bbp-eye bbp-eye-left"></span>' +
@@ -81,16 +81,16 @@
           '</div>' +
           '<div>' +
             '<p class="bbp-kicker">System Blessing Online</p>' +
-            '<h2 class="bbp-title" id="bbp-title">Robot助手小特：</h2>' +
+            '<h2 class="bbp-title" id="bbp-title">A message from Xiao Te</h2>' +
           '</div>' +
         '</header>' +
         '<div class="bbp-body">' +
-          '<p class="bbp-message" id="bbp-message">祝最天才的站长大人生日快乐！</p>' +
-          '<p class="bbp-wish" id="bbp-wish">愿你在二开头的年纪，继续大胆追梦，把热爱写进每一天。</p>' +
+          '<p class="bbp-message" id="bbp-message">Happy birthday, KADG!</p>' +
+          '<p class="bbp-wish" id="bbp-wish">Here’s to chasing your dreams and making time for what you love in your twenties.</p>' +
         '</div>' +
         '<div class="bbp-signal" aria-hidden="true">HAPPY&nbsp;LEVEL&nbsp;UP</div>' +
         '<p class="bbp-site">kadg735.cc</p>' +
-        '<button class="bbp-confirm" type="button" data-bbp-close>收到祝福</button>' +
+        '<button class="bbp-confirm" type="button" data-bbp-close>Thank you</button>' +
       '</section>';
 
     return popup;

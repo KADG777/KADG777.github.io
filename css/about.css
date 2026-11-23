@@ -1,0 +1,87 @@
+.about-page .about-intro,
+.about-page .about-research-row {
+  display: grid;
+  align-items: start;
+  gap: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.about-page .about-intro {
+  grid-template-columns: clamp(8rem, 18vw, 11rem) minmax(0, 1fr);
+}
+
+.about-page .about-intro img,
+.about-page .about-research-row img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.about-page .about-bio {
+  max-width: 64ch;
+}
+
+.about-page .about-contact {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  margin: 1.25rem 0 0;
+}
+
+.about-page .about-contact dt {
+  font-weight: 600;
+}
+
+.about-page .about-contact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.about-page .about-research {
+  margin-top: 2.75rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.about-page .about-research > h2:first-child {
+  margin: 0 0 1.35rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2;
+}
+
+.about-page .about-research-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+}
+
+.about-page .about-research-row h3:first-child {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  line-height: 1.35;
+}
+
+.about-page .about-research-row p.about-research-date {
+  margin-bottom: 0.8rem;
+  color: var(--second-text-color);
+  font-size: 0.9rem;
+}
+
+.about-page .about-research-row p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .about-page .about-intro,
+  .about-page .about-research-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-page .about-intro img {
+    max-width: 9rem;
+  }
+
+  .about-page .about-research {
+    margin-top: 2rem;
+  }
+}
