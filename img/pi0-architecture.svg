@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="838" viewBox="0 0 860 838" role="img" aria-labelledby="figure-title figure-description">
+  <title id="figure-title">π₀ 模型架构与推理流程</title>
+  <desc id="figure-description">相机图像与语言指令进入 PaliGemma，关节状态、含噪动作与时间步进入 Action Expert。两套权重在同一 Transformer 的自注意力层交互。推理从高斯噪声开始，动作专家预测速度场，经过十次前向欧拉更新生成五十步连续动作。</desc>
+  <defs>
+    <marker id="observation-arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#4d6e9b" />
+    </marker>
+    <marker id="action-arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#247b71" />
+    </marker>
+    <marker id="repeat-arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#976127" />
+    </marker>
+    <style>
+      text { font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif; fill: #172a43; }
+      .figure-title { font-size: 39px; font-weight: 700; fill: #203b5b; }
+      .section { font-size: 25px; font-weight: 700; fill: #203b5b; }
+      .input-title { font-size: 22px; font-weight: 700; }
+      .expert-title { font-size: 30px; font-weight: 700; }
+      .node-title { font-size: 24px; font-weight: 700; }
+      .detail { font-size: 19px; fill: #425a75; }
+      .label { font-size: 18px; font-weight: 500; }
+      .route { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+      .obs { stroke: #4d6e9b; }
+      .action { stroke: #247b71; }
+      .repeat { stroke: #976127; stroke-dasharray: 6 6; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="858" height="836" rx="24" fill="#ffffff" stroke="#e2eaf3" stroke-width="2" />
+  <text x="43" y="68" class="figure-title">π₀ 模型架构与推理流程</text>
+  <path d="M44 92H816" stroke="#e4edf6" stroke-width="2" />
+
+  <g aria-label="输入观测">
+    <rect x="44" y="116" width="208" height="88" rx="14" fill="#f5f9ff" stroke="#d3e2f3" />
+    <rect x="266" y="116" width="196" height="88" rx="14" fill="#f5f9ff" stroke="#d3e2f3" />
+    <rect x="515" y="116" width="301" height="88" rx="14" fill="#f4faf8" stroke="#d4e9e3" />
+    <text x="148" y="152" text-anchor="middle" class="input-title">2–3 路 RGB 图像</text>
+    <text x="148" y="181" text-anchor="middle" class="detail">SigLIP 视觉编码</text>
+    <text x="364" y="152" text-anchor="middle" class="input-title">自然语言指令</text>
+    <text x="364" y="181" text-anchor="middle" class="detail">分词与词嵌入</text>
+    <text x="665" y="152" text-anchor="middle" class="input-title">关节状态 qₜ</text>
+    <text x="665" y="181" text-anchor="middle" class="detail">线性投影</text>
+  </g>
+
+  <rect x="44" y="250" width="772" height="201" rx="19" fill="#f8fbff" stroke="#deebf6" stroke-width="1.5" />
+  <path d="M148 204V224H364V204" class="route obs" />
+  <path d="M211 224V314" class="route obs" marker-end="url(#observation-arrow)" />
+  <path d="M665 204V314" class="route action" marker-end="url(#action-arrow)" />
+  <text x="430" y="285" text-anchor="middle" class="section">π₀ 双专家 Transformer</text>
+
+  <g aria-label="同一个 Transformer 中的两个专家">
+    <rect x="64" y="321" width="293" height="100" rx="15" fill="#edf5ff" stroke="#c6d9ef" stroke-width="1.5" />
+    <rect x="512" y="321" width="284" height="100" rx="15" fill="#ecf8f3" stroke="#c7e5d9" stroke-width="1.5" />
+    <text x="211" y="364" text-anchor="middle" class="expert-title">PaliGemma VLM</text>
+    <text x="211" y="396" text-anchor="middle" class="detail">视觉语言主干 · 3B</text>
+    <text x="654" y="364" text-anchor="middle" class="expert-title">Action Expert</text>
+    <text x="654" y="396" text-anchor="middle" class="detail">动作专家 · 300M</text>
+    <path d="M357 386H505" class="route obs" marker-end="url(#observation-arrow)" />
+    <text x="434" y="369" text-anchor="middle" class="label">共享自注意力</text>
+  </g>
+
+  <g aria-label="动作生成与迭代">
+    <text x="44" y="492" class="section">Flow Matching 推理</text>
+
+    <rect x="44" y="516" width="310" height="57" rx="14" fill="#f5f9ff" stroke="#d3e2f3" stroke-width="1.5" />
+    <text x="66" y="552" class="input-title">高斯噪声初始化</text>
+    <text x="332" y="552" text-anchor="end" class="detail">τ = 0</text>
+    <path d="M199 573V605" class="route action" marker-end="url(#action-arrow)" />
+
+    <rect x="44" y="612" width="310" height="94" rx="15" fill="#f5faf9" stroke="#d4e9e3" stroke-width="1.5" />
+    <rect x="556" y="612" width="260" height="94" rx="15" fill="#ecf8f3" stroke="#c7e5d9" stroke-width="1.5" />
+    <text x="199" y="651" text-anchor="middle" class="node-title">当前含噪动作块</text>
+    <text x="199" y="681" text-anchor="middle" class="detail">Aₜ(τ) 与时间步 τ</text>
+    <text x="686" y="651" text-anchor="middle" class="node-title">前向欧拉更新</text>
+    <text x="686" y="681" text-anchor="middle" class="detail">10 次积分迭代</text>
+
+    <path d="M354 645H539Q551 645 551 633V428" class="route action" marker-end="url(#action-arrow)" />
+    <text x="447" y="627" text-anchor="middle" class="label">动作与时间嵌入</text>
+    <path d="M724 421V605" class="route action" marker-end="url(#action-arrow)" />
+    <text x="738" y="502" class="label">速度场</text>
+    <text x="738" y="528" class="detail">v<tspan baseline-shift="sub" font-size="14">θ</tspan></text>
+    <path d="M556 687H361" class="route repeat" marker-end="url(#repeat-arrow)" />
+    <text x="454" y="673" text-anchor="middle" class="label" style="fill:#795022">τ &lt; 1，进入下一轮</text>
+
+    <path d="M686 706V742" class="route action" marker-end="url(#action-arrow)" />
+    <text x="700" y="732" class="label">τ = 1</text>
+    <rect x="556" y="749" width="260" height="67" rx="15" fill="#e6f6ef" stroke="#9ccdbb" stroke-width="1.5" />
+    <text x="686" y="779" text-anchor="middle" class="node-title" style="fill:#1f6256">连续动作块</text>
+    <text x="686" y="804" text-anchor="middle" class="detail">Aₜ · 50 个动作步</text>
+  </g>
+</svg>

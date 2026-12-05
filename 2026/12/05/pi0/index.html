@@ -94,7 +94,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://kadg735.cc/images/wallhaven-wqery6-light.webp">
 <meta property="article:published_time" content="2026-12-04T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-05T10:40:03.410Z">
+<meta property="article:modified_time" content="2026-12-05T11:00:10.398Z">
 <meta property="article:author" content="KADG">
 <meta property="article:tag" content="具身智能">
 <meta property="article:tag" content="VLA">
@@ -555,8 +555,8 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-12-05 18:40:03</span>
-            <span class="mobile">2026-12-05 18:40:03</span>
+            <span class="desktop">2026-12-05 19:10</span>
+            <span class="mobile">2026-12-05 19:10</span>
             <span class="hover-info">Updated</span>
         </span>
     
@@ -701,6 +701,13 @@
 <h2 id="三、重点精读：Section-IV（-pi-0-模型架构与具体训练）">三、重点精读：Section IV（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\pi_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 模型架构与具体训练）</h2>
 <p>这一章是全篇的核心，也是后续 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mrow><mi>R</mi><mi>L</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\pi_{RL}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.00773em;">R</span><span class="mord mathnormal mtight">L</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 等工作直接改造的底座。我们按“长什么样 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 怎么切分注意力 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 具体怎么训练（通俗实例） <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span> 怎么高速推理”四步彻底吃透。</p>
 <h3 id="3-1-整体架构：单-Transformer-里的“双专家-MoE”">3.1 整体架构：单 Transformer 里的“双专家 MoE”</h3>
+<p><img  
+                     lazyload
+                     src="/images/loading.svg"
+                     data-src="/img/pi0-architecture.svg"
+                      alt="π₀ 架构图。图像与语言进入 PaliGemma，关节状态及含噪动作进入 Action Expert，动作专家预测速度场并通过欧拉迭代生成 50 步连续动作。" 
+                ></p>
+<p><em>π₀ 的双专家结构与推理流程。</em> <a href="/img/pi0-architecture.svg">查看矢量图</a> · <a class="link"   target="_blank" rel="noopener" href="https://arxiv.org/html/2410.24164v4#S4" >原论文 §IV<i class="fa-solid fa-arrow-up-right ml-[0.2em] font-light align-text-top text-[0.7em] link-icon"></i></a></p>
 <p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\pi_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 借鉴了多模态模型 <strong>Transfusion</strong> 的思想（同一 Transformer 同时处理离散文本和连续流匹配），但进一步将权重解耦为两套独立的专家参数，总计 <strong>3.3B 参数</strong>：</p>
 <table>
 <thead>
@@ -970,7 +977,7 @@
         
             <li>
                 <strong>Updated at
-                    :</strong> 2026-12-05 18:40:03
+                    :</strong> 2026-12-05 19:00:10
             </li>
         
         <li>
